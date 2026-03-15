@@ -1,0 +1,14 @@
+using Backend.Entities;
+using Backend.Models;
+
+namespace Backend.Services;
+
+public interface IAdminUserService
+{
+    Task<List<User>> ListAllUsers();
+    Task<User?> QueryUserByNameAsync(string username);
+    Task<User?> QueryUserAsync(Guid userId);
+    Task<User?> AddUserAsync(AdminUserDto request);
+    Task<User?> ModifyUserAsync(Guid userId, AdminUserDto request);
+    Task<bool> DeleteUserAsync(Guid userId);
+}
