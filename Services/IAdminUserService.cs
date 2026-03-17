@@ -6,6 +6,7 @@ namespace Backend.Services;
 public interface IAdminUserService
 {
     Task<List<User>> ListAllUsers();
+    Task<PaginatedList<User>> ListUsers(int pageIndex, int pageSize);
     Task<User?> QueryUserByNameAsync(string username);
     Task<User?> QueryUserAsync(Guid userId);
     Task<User?> AddUserAsync(AdminUserDto request);

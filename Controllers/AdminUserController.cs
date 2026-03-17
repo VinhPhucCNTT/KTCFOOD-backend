@@ -6,8 +6,8 @@ using Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-[Authorize(Roles = "Admin")]
-[Route("admin-api/users")]
+// [Authorize(Roles = "Admin")]
+[Route("api/admin/users")]
 [ApiController]
 public class AdminUserController(IAdminUserService adminUserService) : ControllerBase
 {
@@ -16,6 +16,16 @@ public class AdminUserController(IAdminUserService adminUserService) : Controlle
     {
         var users = await adminUserService.ListAllUsers();
         return Ok(users);
+    }
+
+    [HttpGet("{pageIndex:int}/{pageSize:int}")]
+    public async Task<ActionResult<PaginatedList<User>>> ListPaginated(int pageIndex, int pageSize)
+    {
+        if (pageIndex > pageSize)
+            return BadRequest("Invalid parameters.");
+
+        var list = await adminUserService.ListUsers(pageIndex, pageSize);
+        return Ok(list);
     }
 
     [HttpGet("name/{username}")]

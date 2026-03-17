@@ -15,6 +15,12 @@ public class AdminUserService(AppDbContext context) : IAdminUserService
         return users;
     }
 
+    public async Task<PaginatedList<User>> ListUsers(int pageIndex, int pageSize)
+    {
+        var list = await PaginatedList<User>.CreateAsync(context.Users, pageIndex, pageSize);
+        return list;
+    }
+
     public async Task<User?> QueryUserByNameAsync(string username)
     {
         var user = await context.Users.FirstOrDefaultAsync(u => u.Username == username);
