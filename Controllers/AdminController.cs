@@ -6,7 +6,7 @@ using Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-[Authorize(Roles = "Admin")]
+//[Authorize(Roles = "Admin")]
 [Route("api/admin")]
 [ApiController]
 public class AdminController(IUserService adminUserService) : ControllerBase
