@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Services;
 
-public class AdminUserService(AppDbContext context) : IAdminUserService
+public class AdminService(AppDbContext context) : IUserService
 {
 
     public async Task<List<User>> ListAllUsers()

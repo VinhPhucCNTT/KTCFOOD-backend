@@ -6,20 +6,20 @@ using Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-// [Authorize(Roles = "Admin")]
-[Route("api/admin/users")]
+[Authorize(Roles = "Admin")]
+[Route("api/admin")]
 [ApiController]
-public class AdminUserController(IAdminUserService adminUserService) : ControllerBase
+public class AdminController(IUserService adminUserService) : ControllerBase
 {
-    [HttpGet]
+    [HttpGet("users")]
     public async Task<IActionResult> ListAll()
     {
         var users = await adminUserService.ListAllUsers();
         return Ok(users);
     }
 
-    [HttpGet("{pageIndex:int}/{pageSize:int}")]
-    public async Task<ActionResult<PaginatedList<User>>> ListPaginated(int pageIndex, int pageSize)
+    [HttpGet("users/{pageIndex:int}/{pageSize:int}")]
+    public async Task<ActionResult<PaginatedList<User>>> ListPaginate(int pageIndex, int pageSize)
     {
         if (pageIndex > pageSize)
             return BadRequest("Invalid parameters.");
@@ -28,7 +28,7 @@ public class AdminUserController(IAdminUserService adminUserService) : Controlle
         return Ok(list);
     }
 
-    [HttpGet("name/{username}")]
+    [HttpGet("users/name/{username}")]
     public async Task<ActionResult<User>> QueryUserByName(string username)
     {
         var user = await adminUserService.QueryUserByNameAsync(username);
@@ -38,7 +38,7 @@ public class AdminUserController(IAdminUserService adminUserService) : Controlle
         return Ok(user);
     }
 
-    [HttpGet("{userId:guid}")]
+    [HttpGet("users/{userId:guid}")]
     public async Task<ActionResult<User>> GetUser(Guid userId)
     {
         var user = await adminUserService.QueryUserAsync(userId);
@@ -48,7 +48,7 @@ public class AdminUserController(IAdminUserService adminUserService) : Controlle
         return Ok(user);
     }
 
-    [HttpPut]
+    [HttpPut("users")]
     public async Task<ActionResult<User>> AddUser(AdminUserDto request)
     {
         var guid = await adminUserService.QueryUserByNameAsync(request.Username);
@@ -59,14 +59,14 @@ public class AdminUserController(IAdminUserService adminUserService) : Controlle
         return Ok(user);
     }
 
-    [HttpDelete("{userId:guid}")]
+    [HttpDelete("users/{userId:guid}")]
     public async Task<ActionResult<bool>> DeleteUser(Guid userId)
     {
         var result = await adminUserService.DeleteUserAsync(userId);
         return result;
     }
 
-    [HttpPost("{userId:guid}/modify")]
+    [HttpPost("users/{userId:guid}/modify")]
     public async Task<ActionResult<User>> ModifyUser(Guid userId, AdminUserDto request)
     {
         var user = await adminUserService.ModifyUserAsync(userId, request);

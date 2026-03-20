@@ -3,7 +3,7 @@ using Backend.Models;
 
 namespace Backend.Services;
 
-public interface IAdminUserService
+public interface IUserService
 {
     Task<List<User>> ListAllUsers();
     Task<PaginatedList<User>> ListUsers(int pageIndex, int pageSize);
