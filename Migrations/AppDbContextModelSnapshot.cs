@@ -221,13 +221,14 @@ namespace Backend.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<string>("Supplier")
-                        .IsRequired()
-                        .HasColumnType("longtext");
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
                     b.HasIndex("MaterialId");
+
+                    b.HasIndex("SupplierId");
 
                     b.ToTable("MaterialImports");
                 });
@@ -503,6 +504,29 @@ namespace Backend.Migrations
                     b.ToTable("Shipments");
                 });
 
+            modelBuilder.Entity("Backend.Entities.Supplier", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Email")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Suppliers");
+                });
+
             modelBuilder.Entity("Backend.Entities.User", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -610,7 +634,15 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Backend.Entities.Supplier", "Supplier")
+                        .WithMany("MatImports")
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.Navigation("Material");
+
+                    b.Navigation("Supplier");
                 });
 
             modelBuilder.Entity("Backend.Entities.PackagingExport", b =>
@@ -738,6 +770,11 @@ namespace Backend.Migrations
                     b.Navigation("FinishedGoodExports");
 
                     b.Navigation("OrderDetails");
+                });
+
+            modelBuilder.Entity("Backend.Entities.Supplier", b =>
+                {
+                    b.Navigation("MatImports");
                 });
 #pragma warning restore 612, 618
         }

@@ -5,7 +5,8 @@ public class MaterialImport
     public int Id { get; set; }
     public int MaterialId { get; set; }
     public Material Material { get; set; } = null!;
-    public string Supplier { get; set; } = "";
+    public int SupplierId { get; set; }
+    public Supplier Supplier { get; set; } = null!;
     public int Quantity { get; set; }
     public decimal Price { get; set; }
     public DateOnly ImportDate { get; set; }
