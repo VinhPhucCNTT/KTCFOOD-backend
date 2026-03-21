@@ -13,4 +13,5 @@ public class Product
     public ICollection<BOM> BOMs { get; } = [];
     public ICollection<FinishedGoodsInventory> FinishedGoods { get; } = [];
     public ICollection<SalesOrderDetail> OrderDetails { get; } = [];
+    public ICollection<ProductionPlan> ProductionPlans { get; } = [];
 }

@@ -6,15 +6,17 @@ using Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-//[Authorize(Roles = "Admin")]
+[Authorize(Roles = "Admin")]
 [Route("api/admin")]
 [ApiController]
 public class AdminController(IAdminService adminUserService) : ControllerBase
 {
+    private readonly IAdminService _adminUserService = adminUserService;
+
     [HttpGet("users")]
     public async Task<IActionResult> ListAll()
     {
-        var users = await adminUserService.ListAllUsers();
+        var users = await _adminUserService.ListAllUsers();
         return Ok(users);
     }
 
@@ -24,14 +26,14 @@ public class AdminController(IAdminService adminUserService) : ControllerBase
         if (pageIndex > pageSize)
             return BadRequest("Invalid parameters.");
 
-        var list = await adminUserService.ListUsers(pageIndex, pageSize);
+        var list = await _adminUserService.ListUsers(pageIndex, pageSize);
         return Ok(list);
     }
 
     [HttpGet("users/name/{username}")]
     public async Task<ActionResult<User>> QueryUserByName(string username)
     {
-        var user = await adminUserService.QueryUserByNameAsync(username);
+        var user = await _adminUserService.QueryUserByNameAsync(username);
         if (user is null)
             return BadRequest("User does not exist");
 
@@ -41,7 +43,7 @@ public class AdminController(IAdminService adminUserService) : ControllerBase
     [HttpGet("users/{userId:guid}")]
     public async Task<ActionResult<User>> GetUser(Guid userId)
     {
-        var user = await adminUserService.QueryUserAsync(userId);
+        var user = await _adminUserService.QueryUserAsync(userId);
         if (user is null)
             return BadRequest("User does not exist");
 
@@ -51,25 +53,25 @@ public class AdminController(IAdminService adminUserService) : ControllerBase
     [HttpPut("users")]
     public async Task<ActionResult<User>> AddUser(AdminUserDto request)
     {
-        var guid = await adminUserService.QueryUserByNameAsync(request.Username);
+        var guid = await _adminUserService.QueryUserByNameAsync(request.Username);
         if (guid is not null)
             return BadRequest("User already exists.");
 
-        var user = await adminUserService.AddUserAsync(request);
+        var user = await _adminUserService.AddUserAsync(request);
         return Ok(user);
     }
 
     [HttpDelete("users/{userId:guid}")]
     public async Task<ActionResult<bool>> DeleteUser(Guid userId)
     {
-        var result = await adminUserService.DeleteUserAsync(userId);
+        var result = await _adminUserService.DeleteUserAsync(userId);
         return result;
     }
 
     [HttpPost("users/{userId:guid}/modify")]
     public async Task<ActionResult<User>> ModifyUser(Guid userId, AdminUserDto request)
     {
-        var user = await adminUserService.ModifyUserAsync(userId, request);
+        var user = await _adminUserService.ModifyUserAsync(userId, request);
         if (user is null)
             return BadRequest("User does not exist.");
 

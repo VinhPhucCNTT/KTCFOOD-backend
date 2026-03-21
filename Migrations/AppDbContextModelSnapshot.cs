@@ -419,6 +419,37 @@ namespace Backend.Migrations
                     b.ToTable("ProductionLabors");
                 });
 
+            modelBuilder.Entity("Backend.Entities.ProductionPlan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("PlannedQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("ProductionPlans");
+                });
+
             modelBuilder.Entity("Backend.Entities.SalesOrder", b =>
                 {
                     b.Property<int>("Id")
@@ -697,6 +728,17 @@ namespace Backend.Migrations
                     b.Navigation("ProductionBatch");
                 });
 
+            modelBuilder.Entity("Backend.Entities.ProductionPlan", b =>
+                {
+                    b.HasOne("Backend.Entities.Product", "Product")
+                        .WithMany("ProductionPlans")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("Backend.Entities.SalesOrder", b =>
                 {
                     b.HasOne("Backend.Entities.Customer", "Customer")
@@ -752,6 +794,8 @@ namespace Backend.Migrations
                     b.Navigation("OrderDetails");
 
                     b.Navigation("ProdBatches");
+
+                    b.Navigation("ProductionPlans");
                 });
 
             modelBuilder.Entity("Backend.Entities.ProductionBatch", b =>
