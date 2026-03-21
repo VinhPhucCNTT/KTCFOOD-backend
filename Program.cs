@@ -41,7 +41,7 @@ builder.Services.AddAuthorization();
 
 // Inject services
 builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<IUserService, AdminService>();
+builder.Services.AddScoped<IUserService, UserService>();
 
 builder.Services.AddControllers();
 
