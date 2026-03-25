@@ -8,7 +8,7 @@ public class MaterialImport
     public int SupplierId { get; set; }
     public Supplier Supplier { get; set; } = null!;
     public int Quantity { get; set; }
-    public decimal Price { get; set; }
+    public decimal ImportCost { get; set; }
     public DateOnly ImportDate { get; set; }
     public string Status { get; set; } = "";
 }

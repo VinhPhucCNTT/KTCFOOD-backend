@@ -8,4 +8,5 @@ public class Supplier
     public string? Email { get; set; }
 
     public ICollection<MaterialImport> MatImports { get; } = [];
+    public ICollection<PackagingImport> PacImports { get; } = [];
 }
