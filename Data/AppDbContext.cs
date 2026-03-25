@@ -1,7 +1,5 @@
 using Backend.Entities;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Internal;
 
 namespace Backend.Data;
 
@@ -25,4 +23,5 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<SalesOrder> SalesOrders { get; set; }
     public DbSet<SalesOrderDetail> SalesOrderDetails { get; set; }
     public DbSet<Shipment> Shipments { get; set; }
+    public DbSet<ProductionPlan> ProductionPlans { get; set; }
 }

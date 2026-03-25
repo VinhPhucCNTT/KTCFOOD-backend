@@ -9,7 +9,6 @@ public class ProductionBatch
     public string Shift { get; set; } = "";
     public int PlannedQuantity { get; set; }
     public int ActualQuantity { get; set; }
-    public string Status { get; set; } = "";
     public DateTime CreatedAt { get; set; }
 
     public ICollection<ProductionLabor> Labors { get; } = [];

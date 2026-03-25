@@ -1,0 +1,155 @@
+namespace Backend.Controllers;
+
+using Backend.Services;
+using Backend.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+[Authorize(Roles = "Production")]
+[Route("api/production")]
+[ApiController]
+public class ProductionController(IProductionService productionService) : ControllerBase
+{
+    private readonly IProductionService _productionService = productionService;
+
+    [HttpGet("plan")]
+    public async Task<IActionResult> GetPlans([FromQuery] PagingRequest request)
+    {
+        var list = await _productionService.GetPlansPaginatedAsync(request.PageIndex, request.PageSize);
+        return Ok(list);
+    }
+
+    [HttpGet("plan/{planId:int}")]
+    public async Task<IActionResult> GetPlanById(int planId)
+    {
+        var plan = await _productionService.QueryPlanByIdAsync(planId);
+        if (plan is null)
+            return BadRequest("Plan does not exist.");
+        return Ok(plan);
+    }
+
+    [HttpPut("plan")]
+    public async Task<IActionResult> CreateProductionPlan(ProductionPlanDto request)
+    {
+        var plan = await _productionService.CreateProductionPlanAsync(request);
+        return Ok(plan);
+    }
+
+    [HttpPost("plan/{planId:int}")]
+    public async Task<IActionResult> UpdateProductionPlan(int planId, ProductionPlanDto request)
+    {
+        var newPlan = await _productionService.UpdateProductionPlanAsync(planId, request);
+        if (newPlan is null)
+            return BadRequest("Production plan does not exist.");
+        return Ok(newPlan);
+    }
+
+    [HttpGet("plan/{planId:int}/execute")]
+    public async Task<IActionResult> ExecuteProductionPlan(int planId)
+    {
+        var plan = await _productionService.ExecuteProductionPlanAsync(planId);
+        if (plan is null)
+            return BadRequest("Cannot execute production plan.");
+        return Ok(plan);
+    }
+
+    [HttpGet("plan/{planId:int}/cancel")]
+    public async Task<IActionResult> CancelProductionPlan(int planId)
+    {
+        var plan = await _productionService.CancelProductionPlanAsync(planId);
+        if (plan is null)
+            return BadRequest("Cannot cancel production plan.");
+        return Ok(plan);
+    }
+
+    [HttpGet("plan/{planId:int}/complete")]
+    public async Task<IActionResult> CompleteProductionPlan(int planId, [FromQuery] int? actualQuantity)
+    {
+        var batch = await _productionService.CompleteProductionPlanAsync(planId, actualQuantity);
+        if (batch is null)
+            return BadRequest("Cannot complete production plan.");
+        return Ok(batch);
+    }
+
+    [HttpDelete("plan/{planId:int}")]
+    public async Task<IActionResult> DeleteProductionPlan(int planId)
+    {
+        var result = await _productionService.DeleteProductionPlanAsync(planId);
+        if (!result)
+            return BadRequest("Production plan does not exist.");
+        return Ok();
+    }
+
+
+    [HttpGet("batch")]
+    public async Task<IActionResult> GetBatches([FromQuery] PagingRequest request)
+    {
+        var list = await _productionService.GetBatchesPaginatedAsync(request.PageIndex, request.PageSize);
+        return Ok(list);
+    }
+
+    [HttpGet("batch/{batchId:int}")]
+    public async Task<IActionResult> GetBatchById(int batchId)
+    {
+        var batch = await _productionService.QueryBatchByIdAsync(batchId);
+        if (batch is null)
+            return BadRequest("Production batch does not exist.");
+        return Ok(batch);
+    }
+
+    [HttpPost("batch/{batchId:int}")]
+    public async Task<IActionResult> UpdateProductionBatch(int batchId, ProductionBatchDto request)
+    {
+        var batch = await _productionService.UpdateProductionBatchAsync(batchId, request);
+        if (batch is null)
+            return BadRequest("Production batch does not exist.");
+        return Ok(batch);
+    }
+
+    [HttpDelete("batch/{batchId:int}")]
+    public async Task<IActionResult> DeleteProductionBatch(int batchId)
+    {
+        var result = await _productionService.DeleteProductionBatchAsync(batchId);
+        if (!result)
+            return BadRequest("Production batch does not exist.");
+        return Ok();
+    }
+
+
+    [HttpGet("bom/{productId:int}")]
+    public async Task<IActionResult> GetBOMs(int productId)
+    {
+        var boms = await _productionService.GetBOMsAsync(productId);
+        if (boms is null)
+            return BadRequest("Product does not exist.");
+        return Ok(boms);
+    }
+
+    [HttpPost("bom/{productId:int}")]
+    public async Task<IActionResult> UpdateBOMs(int productId, List<BOMDto> request)
+    {
+        var newBoms = await _productionService.UpdateBOMsAsync(productId, request);
+        if (newBoms is null)
+            return BadRequest("Product does not exist.");
+        return Ok(newBoms);
+    }
+
+
+    [HttpGet("labor/{batchId:int}")]
+    public async Task<IActionResult> GetLabors(int batchId)
+    {
+        var labors = await _productionService.GetLaborsAsync(batchId);
+        if (labors is null)
+            return BadRequest("Production batch does not exist.");
+        return Ok(labors);
+    }
+
+    [HttpPost("labor/{batchId:int}")]
+    public async Task<IActionResult> UpdateLabors(int batchId, List<LaborDto> request)
+    {
+        var newLabors = await _productionService.UpdateLaborsAsync(batchId, request);
+        if (newLabors is null)
+            return BadRequest("Production batch does not exist.");
+        return Ok(newLabors);
+    }
+}
