@@ -11,7 +11,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     public async Task<PaginatedList<ProductionPlan>> GetPlansPaginatedAsync(PagingRequest pageInfo)
     {
-        var list = await PaginatedList<ProductionPlan>.CreateAsync(context.ProductionPlans, pageInfo.PageIndex, pageInfo.PageSize);
+        var list = await PaginatedList<ProductionPlan>.CreateAsync(context.ProductionPlans, pageInfo);
         return list;
     }
 
@@ -69,7 +69,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     public async Task<PaginatedList<ProductionBatch>> GetBatchesPaginatedAsync(PagingRequest pageInfo)
     {
-        var list = await PaginatedList<ProductionBatch>.CreateAsync(context.ProductionBatches, pageInfo.PageIndex, pageInfo.PageSize);
+        var list = await PaginatedList<ProductionBatch>.CreateAsync(context.ProductionBatches, pageInfo);
         return list;
     }
 
@@ -198,7 +198,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
             return null;
 
         var list = context.BOMs.Where(b => b.ProductId == productId);
-        return await PaginatedList<BOM>.CreateAsync(list, pageInfo.PageIndex, pageInfo.PageSize);
+        return await PaginatedList<BOM>.CreateAsync(list, pageInfo);
     }
 
     public async Task<List<BOM>?> UpdateBOMsAsync(int productId, List<BOMRequest> requests)
@@ -262,7 +262,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
             return null;
 
         var list = context.ProductionLabors.Where(l => l.BatchId == batchId);
-        return await PaginatedList<ProductionLabor>.CreateAsync(list, pageInfo.PageIndex, pageInfo.PageSize);
+        return await PaginatedList<ProductionLabor>.CreateAsync(list, pageInfo);
     }
 
     public async Task<List<ProductionLabor>?> UpdateLaborsAsync(int batchId, List<LaborRequest> requests)
