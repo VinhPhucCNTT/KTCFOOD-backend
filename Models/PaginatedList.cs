@@ -1,6 +1,6 @@
-using Microsoft.EntityFrameworkCore;
-
 namespace Backend.Models;
+
+using Microsoft.EntityFrameworkCore;
 
 public class PaginatedList<T>
 {
@@ -13,7 +13,9 @@ public class PaginatedList<T>
         {
             PageIndex = pageIndex,
             TotalPages = (int)Math.Ceiling(count / (double)pageSize),
-            PageSize = pageSize
+            PageSize = pageSize,
+            TotalItems = count,
+            RemainingItems = count - (items.Count + (pageIndex - 1) * pageSize)
         };
 
         Items.AddRange(items);
@@ -33,6 +35,8 @@ public class Metadata
     public int PageIndex { get; set; }
     public int TotalPages { get; set; }
     public int PageSize { get; set; }
+    public int TotalItems { get; set; }
+    public int RemainingItems { get; set; }
     public bool HasPreviousPage => PageIndex > 1;
     public bool HasNextPage => PageIndex < TotalPages;
 }

@@ -9,5 +9,4 @@ public class ProductionPlan
     public string Shift { get; set; } = "";
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }
-    public string Status { get; set; } = ""; // Waiting, Executing, Finished
 }

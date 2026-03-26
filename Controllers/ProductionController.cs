@@ -15,7 +15,7 @@ public class ProductionController(IProductionService productionService) : Contro
     [HttpGet("plan")]
     public async Task<IActionResult> GetPlans([FromQuery] PagingRequest request)
     {
-        var list = await _productionService.GetPlansPaginatedAsync(request.PageIndex, request.PageSize);
+        var list = await _productionService.GetPlansPaginatedAsync(request);
         return Ok(list);
     }
 
@@ -44,33 +44,6 @@ public class ProductionController(IProductionService productionService) : Contro
         return Ok(newPlan);
     }
 
-    [HttpGet("plan/{planId:int}/execute")]
-    public async Task<IActionResult> ExecuteProductionPlan(int planId)
-    {
-        var plan = await _productionService.ExecuteProductionPlanAsync(planId);
-        if (plan is null)
-            return BadRequest("Cannot execute production plan.");
-        return Ok(plan);
-    }
-
-    [HttpGet("plan/{planId:int}/cancel")]
-    public async Task<IActionResult> CancelProductionPlan(int planId)
-    {
-        var plan = await _productionService.CancelProductionPlanAsync(planId);
-        if (plan is null)
-            return BadRequest("Cannot cancel production plan.");
-        return Ok(plan);
-    }
-
-    [HttpGet("plan/{planId:int}/complete")]
-    public async Task<IActionResult> CompleteProductionPlan(int planId, [FromQuery] int? actualQuantity)
-    {
-        var batch = await _productionService.CompleteProductionPlanAsync(planId, actualQuantity);
-        if (batch is null)
-            return BadRequest("Cannot complete production plan.");
-        return Ok(batch);
-    }
-
     [HttpDelete("plan/{planId:int}")]
     public async Task<IActionResult> DeleteProductionPlan(int planId)
     {
@@ -84,7 +57,7 @@ public class ProductionController(IProductionService productionService) : Contro
     [HttpGet("batch")]
     public async Task<IActionResult> GetBatches([FromQuery] PagingRequest request)
     {
-        var list = await _productionService.GetBatchesPaginatedAsync(request.PageIndex, request.PageSize);
+        var list = await _productionService.GetBatchesPaginatedAsync(request);
         return Ok(list);
     }
 
@@ -92,6 +65,15 @@ public class ProductionController(IProductionService productionService) : Contro
     public async Task<IActionResult> GetBatchById(int batchId)
     {
         var batch = await _productionService.QueryBatchByIdAsync(batchId);
+        if (batch is null)
+            return BadRequest("Production batch does not exist.");
+        return Ok(batch);
+    }
+
+    [HttpGet("batch/{batchId:int}/create")]
+    public async Task<IActionResult> CreateBatch(int batchId)
+    {
+        var batch = await _productionService.CreateProductionBatchAsync(batchId);
         if (batch is null)
             return BadRequest("Production batch does not exist.");
         return Ok(batch);
@@ -106,6 +88,34 @@ public class ProductionController(IProductionService productionService) : Contro
         return Ok(batch);
     }
 
+    [HttpGet("batch/{batchId:int}/start")]
+    public async Task<IActionResult> StartBatch(int batchId)
+    {
+        var batch = await _productionService.StartProductionBatchAsync(batchId);
+        if (batch is null)
+            return BadRequest("Cannot start production batch.");
+        return Ok(batch);
+    }
+
+    [HttpGet("batch/{batchId:int}/cancel")]
+    public async Task<IActionResult> CancelBatch(int batchId, [FromQuery] string? cancelReason)
+    {
+        var batch = await _productionService.CancelProductionBatchAsync(batchId, cancelReason);
+        if (batch is null)
+            return BadRequest("Cannot cancel production batch.");
+        return Ok(batch);
+    }
+
+    [HttpGet("batch/{batchId:int}/complete")]
+    public async Task<IActionResult> CompleteBatch(int batchId, [FromQuery] int? actualQuantity)
+    {
+        var batch = await _productionService.CompleteProductionBatchAsync(batchId, actualQuantity);
+        if (batch is null)
+            return BadRequest("Cannot complete production batch.");
+        return Ok(batch);
+    }
+
+
     [HttpDelete("batch/{batchId:int}")]
     public async Task<IActionResult> DeleteProductionBatch(int batchId)
     {
@@ -117,9 +127,9 @@ public class ProductionController(IProductionService productionService) : Contro
 
 
     [HttpGet("bom/{productId:int}")]
-    public async Task<IActionResult> GetBOMs(int productId)
+    public async Task<IActionResult> GetBOMs(int productId, [FromQuery] PagingRequest pageInfo)
     {
-        var boms = await _productionService.GetBOMsAsync(productId);
+        var boms = await _productionService.GetBOMsAsync(productId, pageInfo);
         if (boms is null)
             return BadRequest("Product does not exist.");
         return Ok(boms);
@@ -136,9 +146,9 @@ public class ProductionController(IProductionService productionService) : Contro
 
 
     [HttpGet("labor/{batchId:int}")]
-    public async Task<IActionResult> GetLabors(int batchId)
+    public async Task<IActionResult> GetLabors(int batchId, [FromQuery] PagingRequest pageInfo)
     {
-        var labors = await _productionService.GetLaborsAsync(batchId);
+        var labors = await _productionService.GetLaborsAsync(batchId, pageInfo);
         if (labors is null)
             return BadRequest("Production batch does not exist.");
         return Ok(labors);

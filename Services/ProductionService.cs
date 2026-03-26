@@ -5,13 +5,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Services;
 
-public class ProductionService(AppDbContext context) : IProductionService
+public class ProductionService(AppDbContext context, IMaterialAndPackagingService materialAndPackagingService) : IProductionService
 {
-    // Production Plan
+    // PRODUCTION PLAN
 
-    public async Task<PaginatedList<ProductionPlan>> GetPlansPaginatedAsync(int pageIndex, int pageSize)
+    public async Task<PaginatedList<ProductionPlan>> GetPlansPaginatedAsync(PagingRequest pageInfo)
     {
-        var list = await PaginatedList<ProductionPlan>.CreateAsync(context.ProductionPlans, pageIndex, pageSize);
+        var list = await PaginatedList<ProductionPlan>.CreateAsync(context.ProductionPlans, pageInfo.PageIndex, pageInfo.PageSize);
         return list;
     }
 
@@ -30,7 +30,6 @@ public class ProductionService(AppDbContext context) : IProductionService
             Shift = request.Shift,
             StartDate = request.StartDate,
             EndDate = request.EndDate,
-            Status = "Waiting"
         };
 
         return plan;
@@ -53,69 +52,24 @@ public class ProductionService(AppDbContext context) : IProductionService
         return plan;
     }
 
-    public async Task<ProductionPlan?> ExecuteProductionPlanAsync(int planId)
-    {
-        // Executing production plan will subtracts required materials by using its corresponding BOMs
-        // => MaterialService
-        throw new NotImplementedException();
-    }
-
-    public async Task<ProductionPlan?> CancelProductionPlanAsync(int planId)
-    {
-        var plan = await context.ProductionPlans.FirstOrDefaultAsync(b => b.Id == planId);
-        if (plan is null)
-            return null;
-        if (plan.Status != "Executing")
-            return plan;
-
-        plan.Status = "Canceled";
-        await context.SaveChangesAsync();
-
-        // TODO: Adds back consumed materials using BOM table
-        // => MaterialService
-
-        return plan;
-    }
-
-    public async Task<ProductionBatch?> CompleteProductionPlanAsync(int planId, int? actualQuantity)
-    {
-        var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
-        if (plan is null)
-            return null;
-
-        var batch = new ProductionBatch
-        {
-            ProductId = plan.ProductId,
-            ProductionDate = DateOnly.FromDateTime(plan.EndDate),
-            Shift = plan.Shift,
-            PlannedQuantity = plan.PlannedQuantity,
-            ActualQuantity = actualQuantity ?? plan.PlannedQuantity,
-        };
-
-        context.ProductionBatches.Add(batch);
-        plan.Status = "Completed";
-        await context.SaveChangesAsync();
-
-        return batch;
-    }
-
     public async Task<bool> DeleteProductionPlanAsync(int planId)
     {
         var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
         if (plan is null)
             return false;
 
+        // FRONTEND: Note that deleting a production plan will also delete all its batches.
         context.ProductionPlans.Remove(plan);
         await context.SaveChangesAsync();
 
         return true;
     }
 
-    // Production Batch
+    // PRODUCTION BATCH
 
-    public async Task<PaginatedList<ProductionBatch>> GetBatchesPaginatedAsync(int pageIndex, int pageSize)
+    public async Task<PaginatedList<ProductionBatch>> GetBatchesPaginatedAsync(PagingRequest pageInfo)
     {
-        var list = await PaginatedList<ProductionBatch>.CreateAsync(context.ProductionBatches, pageIndex, pageSize);
+        var list = await PaginatedList<ProductionBatch>.CreateAsync(context.ProductionBatches, pageInfo.PageIndex, pageInfo.PageSize);
         return list;
     }
 
@@ -126,11 +80,98 @@ public class ProductionService(AppDbContext context) : IProductionService
 
     }
 
+    public async Task<ProductionBatch?> CreateProductionBatchAsync(int planId)
+    {
+        var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
+        if (plan is null)
+            return null;
+
+        var batch = new ProductionBatch
+        {
+            ProductId = plan.ProductId,
+            ProductionDate = DateOnly.FromDateTime(DateTime.Now),
+            Shift = plan.Shift,
+            PlannedQuantity = plan.PlannedQuantity,
+            ActualQuantity = 0,
+            Status = ProductionBatchStatus.Planned
+        };
+
+        context.ProductionBatches.Add(batch);
+        await context.SaveChangesAsync();
+
+        return batch;
+    }
+
+
     public async Task<ProductionBatch?> UpdateProductionBatchAsync(int batchId, ProductionBatchDto request)
     {
         var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
         if (batch is null)
             return null;
+        if (batch.Status != ProductionBatchStatus.Planned)
+            return null;
+
+        batch.ProductionDate = request.ProductionDate;
+        batch.Shift = request.Shift;
+        batch.PlannedQuantity = request.PlannedQuantity;
+
+        return batch;
+    }
+
+    public async Task<ProductionBatch?> StartProductionBatchAsync(int batchId)
+    {
+        var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
+        if (batch is null)
+            return null;
+        if (batch.Status != ProductionBatchStatus.Planned)
+            return null;
+
+        // Creates material exports (also subtracts BOM)
+        var matExports = await materialAndPackagingService.CreateMaterialExportsAsync(batchId, batch.ProductId);
+        if (matExports is null)
+            return null;
+
+        batch.ProductionDate = DateOnly.FromDateTime(DateTime.Now);
+        batch.Status = ProductionBatchStatus.InProgress;
+        batch.ActualQuantity = 0; // Sanity check
+
+        return batch;
+    }
+
+    public async Task<ProductionBatch?> CancelProductionBatchAsync(int batchId, string? cancelReason)
+    {
+        var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
+        if (batch is null)
+            return null;
+
+        // Creates material imports (re-add BOM)
+        var matImports = await materialAndPackagingService.CreateProductionCancelImportsAsync(batch.ProductId, batchId);
+        if (matImports is null)
+            return null;
+
+        batch.Status = ProductionBatchStatus.Canceled;
+        batch.CanceledAt = DateTime.Now;
+        batch.CancelReason = cancelReason;
+        await context.SaveChangesAsync();
+
+        return batch;
+    }
+
+    public async Task<ProductionBatch?> CompleteProductionBatchAsync(int batchId, int? actualQuantity)
+    {
+        var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
+        if (batch is null)
+            return null;
+
+        var materialExports = await materialAndPackagingService.CreateMaterialExportsAsync(batchId, batch.ProductId);
+        if (materialExports is null)
+        {
+            return null;
+        }
+
+        batch.Status = ProductionBatchStatus.Finished;
+        batch.ActualQuantity = actualQuantity ?? batch.PlannedQuantity;
+        await context.SaveChangesAsync();
 
         return batch;
     }
@@ -139,6 +180,8 @@ public class ProductionService(AppDbContext context) : IProductionService
     {
         var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
         if (batch is null)
+            return false;
+        if (batch.Status == ProductionBatchStatus.Planned || batch.Status == ProductionBatchStatus.Canceled)
             return false;
 
         context.ProductionBatches.Remove(batch);
@@ -149,13 +192,13 @@ public class ProductionService(AppDbContext context) : IProductionService
 
     // BOM
 
-    public async Task<List<BOM>?> GetBOMsAsync(int productId)
+    public async Task<PaginatedList<BOM>?> GetBOMsAsync(int productId, PagingRequest pageInfo)
     {
         if (!await context.Products.AnyAsync(p => p.Id == productId))
             return null;
 
         var list = context.BOMs.Where(b => b.ProductId == productId);
-        return await list.ToListAsync();
+        return await PaginatedList<BOM>.CreateAsync(list, pageInfo.PageIndex, pageInfo.PageSize);
     }
 
     public async Task<List<BOM>?> UpdateBOMsAsync(int productId, List<BOMDto> requests)
@@ -188,15 +231,38 @@ public class ProductionService(AppDbContext context) : IProductionService
         return boms;
     }
 
-    // Production labor
+    // NOT NEEDED ANYMORE?
+    // private async Task<List<MaterialExportDto>> CreateExports(int productId, int batchId, DateOnly exportDate)
+    // {
+    //     var boms = context.BOMs.Where(b => b.ProductId == productId);
 
-    public async Task<List<ProductionLabor>?> GetLaborsAsync(int batchId)
+    //     var matExports = new List<MaterialExportDto>();
+
+    //     await boms.ForEachAsync(b =>
+    //     {
+    //         var matExportDto = new MaterialExportDto
+    //         {
+    //             MaterialId = b.MaterialId,
+    //             BatchId = batchId,
+    //             Quantity = b.QuantityPerUnit,
+    //             ExportDate = exportDate
+    //         };
+
+    //         matExports.Add(matExportDto);
+    //     });
+
+    //     return matExports;
+    // }
+
+    // PRODUCTION LABOR
+
+    public async Task<PaginatedList<ProductionLabor>?> GetLaborsAsync(int batchId, PagingRequest pageInfo)
     {
         if (!await context.ProductionBatches.AnyAsync(b => b.Id == batchId))
             return null;
 
         var list = context.ProductionLabors.Where(l => l.BatchId == batchId);
-        return await list.ToListAsync();
+        return await PaginatedList<ProductionLabor>.CreateAsync(list, pageInfo.PageIndex, pageInfo.PageSize);
     }
 
     public async Task<List<ProductionLabor>?> UpdateLaborsAsync(int batchId, List<LaborDto> requests)
@@ -227,14 +293,5 @@ public class ProductionService(AppDbContext context) : IProductionService
         await context.SaveChangesAsync();
 
         return labors;
-    }
-
-    private string CheckProductionPlanStatus(ProductionPlanDto request)
-    {
-        // REQUIRES:
-        // - FinishedProductInventories: Check for product stock
-        // - BOMs: Check for material requirement (DONE)
-        // - Materials: Check for material availability
-        throw new NotImplementedException();
     }
 }
