@@ -45,6 +45,7 @@ builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IProductionService, ProductionService>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IMaterialAndPackagingService, MaterialAndPackagingService>();
+builder.Services.AddScoped<ISalesService, SalesService>();
 
 builder.Services.AddControllers();
 

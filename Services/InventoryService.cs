@@ -7,6 +7,26 @@ using Microsoft.EntityFrameworkCore;
 
 public class InventoryService(AppDbContext context) : IInventoryService
 {
+    // PRODUCTS
+
+    public async Task<int?> GetTotalProductInventoryCountAsync(int productId)
+    {
+        var inventory = context.FinishedGoodsInventories.Where(i => i.ProductId == productId);
+        if (!await inventory.AnyAsync())
+            return null;
+
+        int result = 0;
+        await inventory.ForEachAsync(i => result += i.Quantity);
+
+        return result;
+    }
+
+    public async Task<PaginatedList<Product>> GetProductsPaginatedAsync(PagingRequest pageInfo)
+    {
+        var list = await PaginatedList<Product>.CreateAsync(context.Products, pageInfo);
+        return list;
+    }
+
     public async Task<Product?> AddProductAsync(ProductRequest request)
     {
         if (await context.Products.AnyAsync(p => p.ProductCode == request.ProductCode))
@@ -24,27 +44,6 @@ public class InventoryService(AppDbContext context) : IInventoryService
         await context.SaveChangesAsync();
 
         return product;
-
-    }
-
-    public async Task<bool> DeleteProductAsync(int productId)
-    {
-        var user = await context.Products.FirstOrDefaultAsync(p => p.Id == productId);
-        if (user is null)
-            return false;
-
-        context.Products.Remove(user);
-        await context.SaveChangesAsync();
-
-        return true;
-    }
-
-    public async Task<PaginatedList<Product>> GetProductsPaginated(int pageIndex, int pageSize, string? sortColumn)
-    {
-        // TODO: Implement sortColumn
-
-        var list = await PaginatedList<Product>.CreateAsync(context.Products, pageIndex, pageSize);
-        return list;
     }
 
     public async Task<Product?> ModifyProductAsync(int productId, ProductRequest request)
@@ -63,21 +62,48 @@ public class InventoryService(AppDbContext context) : IInventoryService
         return product;
     }
 
-    public async Task<Product?> QueryProductByCode(string productCode)
+    public async Task<bool> DeleteProductAsync(int productId)
     {
-        var product = await context.Products.FirstOrDefaultAsync(p => p.ProductCode == productCode);
-        return product;
+        var user = await context.Products.FirstOrDefaultAsync(p => p.Id == productId);
+        if (user is null)
+            return false;
+
+        context.Products.Remove(user);
+        await context.SaveChangesAsync();
+
+        return true;
     }
 
-    public async Task<List<Product>> QueryProductsByName(string productName)
+
+    // FINISHED GOODS INVENTORIES (note: this name sucks ass)
+
+    public async Task<PaginatedList<FinishedGoodsInventory>> GetInventoryPaginatedAsync(PagingRequest pageInfo)
     {
-        var products = context.Products.Where(p => p.ProductName == productName);
-        return await products.ToListAsync();
+        var list = await PaginatedList<FinishedGoodsInventory>.CreateAsync(context.FinishedGoodsInventories, pageInfo);
+        return list;
     }
 
-    public async Task<List<Product>> QueryProductsByUnit(string unit)
+    public async Task<FinishedGoodsInventory?> ModifyGoodsInventoryAsync(int inventoryId, GoodsInventoryRequest request)
     {
-        var products = context.Products.Where(p => p.Unit == unit);
-        return await products.ToListAsync();
+        var inventory = await context.FinishedGoodsInventories.FirstOrDefaultAsync(i => i.Id == inventoryId);
+        if (inventory is null)
+            return null;
+
+        inventory.PreservationEndDate = request.PreservationEndDate;
+        await context.SaveChangesAsync();
+
+        return inventory;
+    }
+
+    public async Task<bool> DeleteGoodsInventoryAsync(int inventoryId)
+    {
+        var inventory = await context.FinishedGoodsInventories.FirstOrDefaultAsync(i => i.Id == inventoryId);
+        if (inventory is null)
+            return false;
+
+        context.FinishedGoodsInventories.Remove(inventory);
+        await context.SaveChangesAsync();
+
+        return true;
     }
 }
