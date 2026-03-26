@@ -21,7 +21,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return plan;
     }
 
-    public async Task<ProductionPlan> CreateProductionPlanAsync(ProductionPlanDto request)
+    public async Task<ProductionPlan> CreateProductionPlanAsync(ProductionPlanRequest request)
     {
         var plan = new ProductionPlan
         {
@@ -35,7 +35,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return plan;
     }
 
-    public async Task<ProductionPlan?> UpdateProductionPlanAsync(int planId, ProductionPlanDto request)
+    public async Task<ProductionPlan?> UpdateProductionPlanAsync(int planId, ProductionPlanRequest request)
     {
         var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
         if (plan is null)
@@ -103,7 +103,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
     }
 
 
-    public async Task<ProductionBatch?> UpdateProductionBatchAsync(int batchId, ProductionBatchDto request)
+    public async Task<ProductionBatch?> UpdateProductionBatchAsync(int batchId, ProductionBatchRequest request)
     {
         var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
         if (batch is null)
@@ -201,7 +201,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return await PaginatedList<BOM>.CreateAsync(list, pageInfo.PageIndex, pageInfo.PageSize);
     }
 
-    public async Task<List<BOM>?> UpdateBOMsAsync(int productId, List<BOMDto> requests)
+    public async Task<List<BOM>?> UpdateBOMsAsync(int productId, List<BOMRequest> requests)
     {
         if (!await context.Products.AnyAsync(p => p.Id == productId))
             return null;
@@ -265,7 +265,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return await PaginatedList<ProductionLabor>.CreateAsync(list, pageInfo.PageIndex, pageInfo.PageSize);
     }
 
-    public async Task<List<ProductionLabor>?> UpdateLaborsAsync(int batchId, List<LaborDto> requests)
+    public async Task<List<ProductionLabor>?> UpdateLaborsAsync(int batchId, List<LaborRequest> requests)
     {
         if (!await context.ProductionBatches.AnyAsync(b => b.Id == batchId))
             return null;

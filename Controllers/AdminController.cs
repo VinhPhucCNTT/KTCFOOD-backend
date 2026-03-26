@@ -51,7 +51,7 @@ public class AdminController(IAdminService adminUserService) : ControllerBase
     }
 
     [HttpPut("users")]
-    public async Task<ActionResult<User>> AddUser(AdminUserDto request)
+    public async Task<ActionResult<User>> AddUser(AdminUserRequest request)
     {
         var guid = await _adminUserService.QueryUserByNameAsync(request.Username);
         if (guid is not null)
@@ -69,7 +69,7 @@ public class AdminController(IAdminService adminUserService) : ControllerBase
     }
 
     [HttpPost("users/{userId:guid}/modify")]
-    public async Task<ActionResult<User>> ModifyUser(Guid userId, AdminUserDto request)
+    public async Task<ActionResult<User>> ModifyUser(Guid userId, AdminUserRequest request)
     {
         var user = await _adminUserService.ModifyUserAsync(userId, request);
         if (user is null)

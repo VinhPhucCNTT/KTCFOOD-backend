@@ -29,14 +29,14 @@ public class ProductionController(IProductionService productionService) : Contro
     }
 
     [HttpPut("plan")]
-    public async Task<IActionResult> CreateProductionPlan(ProductionPlanDto request)
+    public async Task<IActionResult> CreateProductionPlan(ProductionPlanRequest request)
     {
         var plan = await _productionService.CreateProductionPlanAsync(request);
         return Ok(plan);
     }
 
     [HttpPost("plan/{planId:int}")]
-    public async Task<IActionResult> UpdateProductionPlan(int planId, ProductionPlanDto request)
+    public async Task<IActionResult> UpdateProductionPlan(int planId, ProductionPlanRequest request)
     {
         var newPlan = await _productionService.UpdateProductionPlanAsync(planId, request);
         if (newPlan is null)
@@ -80,7 +80,7 @@ public class ProductionController(IProductionService productionService) : Contro
     }
 
     [HttpPost("batch/{batchId:int}")]
-    public async Task<IActionResult> UpdateProductionBatch(int batchId, ProductionBatchDto request)
+    public async Task<IActionResult> UpdateProductionBatch(int batchId, ProductionBatchRequest request)
     {
         var batch = await _productionService.UpdateProductionBatchAsync(batchId, request);
         if (batch is null)
@@ -136,7 +136,7 @@ public class ProductionController(IProductionService productionService) : Contro
     }
 
     [HttpPost("bom/{productId:int}")]
-    public async Task<IActionResult> UpdateBOMs(int productId, List<BOMDto> request)
+    public async Task<IActionResult> UpdateBOMs(int productId, List<BOMRequest> request)
     {
         var newBoms = await _productionService.UpdateBOMsAsync(productId, request);
         if (newBoms is null)
@@ -155,7 +155,7 @@ public class ProductionController(IProductionService productionService) : Contro
     }
 
     [HttpPost("labor/{batchId:int}")]
-    public async Task<IActionResult> UpdateLabors(int batchId, List<LaborDto> request)
+    public async Task<IActionResult> UpdateLabors(int batchId, List<LaborRequest> request)
     {
         var newLabors = await _productionService.UpdateLaborsAsync(batchId, request);
         if (newLabors is null)

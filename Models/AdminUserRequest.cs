@@ -1,6 +1,6 @@
 namespace Backend.Models;
 
-public class AdminUserDto
+public class AdminUserRequest
 {
     public string Username { get; set; } = "";
     public string Password { get; set; } = "";

@@ -1,6 +1,6 @@
 namespace Backend.Models;
 
-public class MaterialExportDto
+public class MaterialExportRequest
 {
     public int MaterialId { get; set; }
     public int BatchId { get; set; }

@@ -1,6 +1,6 @@
 namespace Backend.Services;
 
-public class MaterialService : IMaterialAndPackagingService
+public class MaterialAndPackagingService : IMaterialAndPackagingService
 {
 
 }

@@ -33,7 +33,7 @@ public class AdminService(AppDbContext context) : IAdminService
         return user;
     }
 
-    public async Task<User?> AddUserAsync(AdminUserDto request)
+    public async Task<User?> AddUserAsync(AdminUserRequest request)
     {
         if (await context.Users.AnyAsync(u => u.Username == request.Username))
             return null;
@@ -52,7 +52,7 @@ public class AdminService(AppDbContext context) : IAdminService
         return user;
     }
 
-    public async Task<User?> ModifyUserAsync(Guid userId, AdminUserDto request)
+    public async Task<User?> ModifyUserAsync(Guid userId, AdminUserRequest request)
     {
         var user = await context.Users.FindAsync(userId);
         if (user == null)

@@ -1,6 +1,6 @@
 namespace Backend.Models;
 
-public class LaborDto
+public class LaborRequest
 {
     public int WorkerCount { get; set; }
     public DateOnly WorkDate { get; set; }

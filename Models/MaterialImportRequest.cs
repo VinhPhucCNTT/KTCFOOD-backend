@@ -1,6 +1,6 @@
 namespace Backend.Models;
 
-public class MaterialImportDto
+public class MaterialImportRequest
 {
     public int MaterialId { get; set; }
     public int SupplierId { get; set; }

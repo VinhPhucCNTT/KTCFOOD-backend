@@ -1,6 +1,6 @@
 namespace Backend.Models;
 
-public class ProductionBatchDto
+public class ProductionBatchRequest
 {
     public DateOnly ProductionDate { get; set; }
     public string Shift { get; set; } = "";

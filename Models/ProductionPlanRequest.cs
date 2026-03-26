@@ -1,6 +1,6 @@
 namespace Backend.Models;
 
-public class ProductionPlanDto
+public class ProductionPlanRequest
 {
     public int ProductId { get; set; }
     public int PlannedQuantity { get; set; }

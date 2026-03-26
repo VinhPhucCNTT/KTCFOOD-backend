@@ -1,6 +1,6 @@
 namespace Backend.Models;
 
-public class MaterialDto
+public class MaterialRequest
 {
     public string Name { get; set; } = "";
     public string Unit { get; set; } = "";

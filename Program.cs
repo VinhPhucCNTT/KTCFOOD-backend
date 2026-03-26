@@ -42,8 +42,9 @@ builder.Services.AddAuthorization();
 // Inject services
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
-builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IProductionService, ProductionService>();
+builder.Services.AddScoped<IInventoryService, InventoryService>();
+builder.Services.AddScoped<IMaterialAndPackagingService, MaterialAndPackagingService>();
 
 builder.Services.AddControllers();
 

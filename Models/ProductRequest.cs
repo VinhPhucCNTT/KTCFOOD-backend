@@ -1,6 +1,6 @@
 namespace Backend.Models;
 
-public class ProductDto
+public class ProductRequest
 {
     public string ProductCode { get; set; } = "";
     public string ProductName { get; set; } = "";

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 public class InventoryService(AppDbContext context) : IInventoryService
 {
-    public async Task<Product?> AddProductAsync(ProductDto request)
+    public async Task<Product?> AddProductAsync(ProductRequest request)
     {
         if (await context.Products.AnyAsync(p => p.ProductCode == request.ProductCode))
             return null;
@@ -47,7 +47,7 @@ public class InventoryService(AppDbContext context) : IInventoryService
         return list;
     }
 
-    public async Task<Product?> ModifyProductAsync(int productId, ProductDto request)
+    public async Task<Product?> ModifyProductAsync(int productId, ProductRequest request)
     {
         var product = await context.Products.FirstOrDefaultAsync(p => p.Id == productId);
         if (product is null)

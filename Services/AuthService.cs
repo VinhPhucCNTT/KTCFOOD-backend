@@ -12,7 +12,7 @@ namespace Backend.Services;
 
 public class AuthService(AppDbContext context, IConfiguration configuration) : IAuthService
 {
-    public async Task<string?> LoginAsync(UserDto request)
+    public async Task<string?> LoginAsync(UserRequest request)
     {
         var user = await context.Users.FirstOrDefaultAsync(u => u.Username == request.Username);
         if (user is null)
@@ -23,7 +23,7 @@ public class AuthService(AppDbContext context, IConfiguration configuration) : I
         return GenerateToken(user);
     }
 
-    public async Task<User?> RegisterAsync(UserDto request)
+    public async Task<User?> RegisterAsync(UserRequest request)
     {
         if (await context.Users.AnyAsync(u => u.Username == request.Username))
             return null;

@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 public class AuthController(IAuthService authService) : ControllerBase
 {
     [HttpPost("register")]
-    public async Task<ActionResult<User>> Register(UserDto request)
+    public async Task<ActionResult<User>> Register(UserRequest request)
     {
         var user = await authService.RegisterAsync(request);
         if (user is null)
@@ -21,7 +21,7 @@ public class AuthController(IAuthService authService) : ControllerBase
     }
 
     [HttpPost("login")]
-    public async Task<ActionResult<string>> Login(UserDto request)
+    public async Task<ActionResult<string>> Login(UserRequest request)
     {
         var token = await authService.LoginAsync(request);
         if (token is null)
