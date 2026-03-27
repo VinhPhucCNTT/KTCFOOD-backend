@@ -7,11 +7,11 @@ public interface IMaterialAndPackagingService
 {
     Task<PaginatedList<MaterialImport>> GetMaterialImportsPaginatedAsync(PagingRequest pageInfo);
     Task<List<MaterialImport>?> CreateMaterialImportsAsync(List<MaterialImportRequest> request, MaterialImportReason importReason, int? originId);
-    Task<bool?> RemoveMaterialImportsAsync(int matImportId);
+    Task<bool?> RemoveMaterialImportAsync(int matImportId);
 
     Task<PaginatedList<MaterialExport>> GetMaterialExportsPaginatedAsync(PagingRequest pageInfo);
     Task<List<MaterialExport>?> CreateMaterialExportsAsync(int batchId, int productId);
-    Task<bool?> RemoveMaterialExportsAsync(int matExportId);
+    Task<bool?> RemoveMaterialExportAsync(int matExportId);
 
     Task<PaginatedList<Material>> GetMaterialsPaginatedAsync(PagingRequest pageInfo);
     Task<Material?> CreateMaterialAsync(MaterialRequest request);

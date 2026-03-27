@@ -14,19 +14,12 @@ public class AdminController(IAdminService adminUserService) : ControllerBase
     private readonly IAdminService _adminUserService = adminUserService;
 
     [HttpGet("users")]
-    public async Task<IActionResult> ListAll()
+    public async Task<ActionResult<PaginatedList<User>>> ListPaginate([FromQuery] PagingRequest pageInfo)
     {
-        var users = await _adminUserService.ListAllUsers();
-        return Ok(users);
-    }
-
-    [HttpGet("users/{pageIndex:int}/{pageSize:int}")]
-    public async Task<ActionResult<PaginatedList<User>>> ListPaginate(int pageIndex, int pageSize)
-    {
-        if (pageIndex > pageSize)
+        if (pageInfo.PageIndex > pageInfo.PageSize)
             return BadRequest("Invalid parameters.");
 
-        var list = await _adminUserService.ListUsers(pageIndex, pageSize);
+        var list = await _adminUserService.ListUsers(pageInfo);
         return Ok(list);
     }
 

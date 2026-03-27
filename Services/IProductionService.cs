@@ -23,6 +23,7 @@ public interface IProductionService
 
     Task<PaginatedList<BOM>?> GetBOMsAsync(int productId, PagingRequest pageInfo);
     Task<List<BOM>?> UpdateBOMsAsync(int productId, List<BOMRequest> request);
+    Task<List<MaterialImportRequest>> CreateImports(int productId, int batchId);
 
     Task<PaginatedList<ProductionLabor>?> GetLaborsAsync(int batchId, PagingRequest pageInfo);
     Task<List<ProductionLabor>?> UpdateLaborsAsync(int batchId, List<LaborRequest> request);

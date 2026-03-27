@@ -5,7 +5,7 @@ using Backend.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-[Authorize(Roles = "Inventory")]
+//[Authorize(Roles = "Inventory")]
 [Route("api/inventory")]
 [ApiController]
 public class InventoryController(IInventoryService inventoryService) : ControllerBase
@@ -17,7 +17,7 @@ public class InventoryController(IInventoryService inventoryService) : Controlle
     {
         var count = await _inventoryService.GetTotalProductInventoryCountAsync(productId);
         if (count is null)
-            return BadRequest("Product does not exist.");
+            return BadRequest("Product does not exist in inventory.");
         return Ok(count);
     }
 

@@ -36,8 +36,8 @@ namespace Backend.Migrations
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
-                    b.Property<int>("QuantityPerUnit")
-                        .HasColumnType("int");
+                    b.Property<decimal>("QuantityPerUnit")
+                        .HasColumnType("decimal(65,30)");
 
                     b.HasKey("Id");
 
@@ -90,8 +90,8 @@ namespace Backend.Migrations
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("int");
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("decimal(65,30)");
 
                     b.Property<int>("SalesOrderId")
                         .HasColumnType("int");
@@ -128,8 +128,8 @@ namespace Backend.Migrations
                     b.Property<DateOnly>("ProductionDate")
                         .HasColumnType("date");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("int");
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("decimal(65,30)");
 
                     b.HasKey("Id");
 
@@ -152,6 +152,10 @@ namespace Backend.Migrations
                         .HasColumnType("decimal(65,30)");
 
                     b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Note")
                         .IsRequired()
                         .HasColumnType("longtext");
 
@@ -185,8 +189,8 @@ namespace Backend.Migrations
                     b.Property<int>("MaterialId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("int");
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("decimal(65,30)");
 
                     b.HasKey("Id");
 
@@ -205,28 +209,39 @@ namespace Backend.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("BatchId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("ImportCost")
+                        .HasColumnType("decimal(65,30)");
+
                     b.Property<DateOnly>("ImportDate")
                         .HasColumnType("date");
+
+                    b.Property<int>("ImportReason")
+                        .HasColumnType("int");
 
                     b.Property<int>("MaterialId")
                         .HasColumnType("int");
 
-                    b.Property<decimal>("Price")
-                        .HasColumnType("decimal(65,30)");
-
-                    b.Property<int>("Quantity")
+                    b.Property<int?>("ProductionBatchId")
                         .HasColumnType("int");
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("decimal(65,30)");
 
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<int>("SupplierId")
+                    b.Property<int?>("SupplierId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
                     b.HasIndex("MaterialId");
+
+                    b.HasIndex("ProductionBatchId");
 
                     b.HasIndex("SupplierId");
 
@@ -256,8 +271,8 @@ namespace Backend.Migrations
                     b.Property<int>("ProductionBatchId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("int");
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("decimal(65,30)");
 
                     b.HasKey("Id");
 
@@ -285,12 +300,17 @@ namespace Backend.Migrations
                     b.Property<int>("PackagingMaterialId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Quantity")
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<int>("SupplierId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
                     b.HasIndex("PackagingMaterialId");
+
+                    b.HasIndex("SupplierId");
 
                     b.ToTable("PackagingImports");
                 });
@@ -307,8 +327,8 @@ namespace Backend.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<int>("StockQuantity")
-                        .HasColumnType("int");
+                    b.Property<decimal>("StockQuantity")
+                        .HasColumnType("decimal(65,30)");
 
                     b.Property<string>("Unit")
                         .IsRequired()
@@ -358,28 +378,33 @@ namespace Backend.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("ActualQuantity")
-                        .HasColumnType("int");
+                    b.Property<decimal>("ActualQuantity")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("CanceledAt")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<int>("PlannedQuantity")
-                        .HasColumnType("int");
+                    b.Property<decimal>("PlannedQuantity")
+                        .HasColumnType("decimal(65,30)");
 
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
-                    b.Property<DateOnly>("ProductionDate")
+                    b.Property<DateOnly?>("ProductionDate")
                         .HasColumnType("date");
 
                     b.Property<string>("Shift")
                         .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("longtext");
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -427,21 +452,21 @@ namespace Backend.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateOnly>("EndDate")
-                        .HasColumnType("date");
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("datetime(6)");
 
-                    b.Property<int>("PlannedQuantity")
-                        .HasColumnType("int");
+                    b.Property<decimal>("PlannedQuantity")
+                        .HasColumnType("decimal(65,30)");
 
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
-                    b.Property<DateOnly>("StartDate")
-                        .HasColumnType("date");
-
-                    b.Property<string>("Status")
+                    b.Property<string>("Shift")
                         .IsRequired()
                         .HasColumnType("longtext");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime(6)");
 
                     b.HasKey("Id");
 
@@ -486,17 +511,14 @@ namespace Backend.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("OrderId")
-                        .HasColumnType("int");
-
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(65,30)");
 
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("int");
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("decimal(65,30)");
 
                     b.Property<int>("SalesOrderId")
                         .HasColumnType("int");
@@ -665,13 +687,17 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Backend.Entities.ProductionBatch", "ProductionBatch")
+                        .WithMany()
+                        .HasForeignKey("ProductionBatchId");
+
                     b.HasOne("Backend.Entities.Supplier", "Supplier")
                         .WithMany("MatImports")
-                        .HasForeignKey("SupplierId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("SupplierId");
 
                     b.Navigation("Material");
+
+                    b.Navigation("ProductionBatch");
 
                     b.Navigation("Supplier");
                 });
@@ -703,7 +729,15 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Backend.Entities.Supplier", "Supplier")
+                        .WithMany("PacImports")
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.Navigation("PackagingMaterial");
+
+                    b.Navigation("Supplier");
                 });
 
             modelBuilder.Entity("Backend.Entities.ProductionBatch", b =>
@@ -819,6 +853,8 @@ namespace Backend.Migrations
             modelBuilder.Entity("Backend.Entities.Supplier", b =>
                 {
                     b.Navigation("MatImports");
+
+                    b.Navigation("PacImports");
                 });
 #pragma warning restore 612, 618
         }

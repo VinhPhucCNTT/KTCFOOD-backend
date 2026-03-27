@@ -5,7 +5,7 @@ using Backend.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-[Authorize(Roles = "Production")]
+//[Authorize(Roles = "Production")]
 [Route("api/production")]
 [ApiController]
 public class ProductionController(IProductionService productionService) : ControllerBase

@@ -2,6 +2,7 @@ namespace Backend.Data;
 
 using Backend.Entities;
 
+// NOTE: NOT COMPLETED
 public static class DataSeeder
 {
     public static async Task SeedAsync(AppDbContext context)

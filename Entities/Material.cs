@@ -8,7 +8,6 @@ public class Material
     public string Type { get; set; } = "";
     public string Note { get; set; } = "";
     public decimal AvgPrice { get; set; }
-    public decimal Amount { get; set; }
 
     public ICollection<BOM> BOMs { get; } = [];
     public ICollection<MaterialImport> MatImports { get; } = [];

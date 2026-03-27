@@ -231,7 +231,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return boms;
     }
 
-    private async Task<List<MaterialImportRequest>> CreateImports(int productId, int batchId)
+    public async Task<List<MaterialImportRequest>> CreateImports(int productId, int batchId)
     {
         var importRequests = new List<MaterialImportRequest>();
         var boms = context.BOMs.Where(b => b.ProductId == productId);
