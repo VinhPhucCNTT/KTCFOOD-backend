@@ -9,13 +9,13 @@ public class InventoryService(AppDbContext context) : IInventoryService
 {
     // PRODUCTS
 
-    public async Task<int?> GetTotalProductInventoryCountAsync(int productId)
+    public async Task<decimal?> GetTotalProductInventoryCountAsync(int productId)
     {
         var inventory = context.FinishedGoodsInventories.Where(i => i.ProductId == productId);
         if (!await inventory.AnyAsync())
             return null;
 
-        int result = 0;
+        decimal result = 0;
         await inventory.ForEachAsync(i => result += i.Quantity);
 
         return result;

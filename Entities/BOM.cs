@@ -9,5 +9,5 @@ public class BOM // a.k.a. Bill of Materials
     public Product Product { get; set; } = null!;
     public int MaterialId { get; set; }
     public Material Material { get; set; } = null!;
-    public int QuantityPerUnit { get; set; }
+    public decimal QuantityPerUnit { get; set; }
 }

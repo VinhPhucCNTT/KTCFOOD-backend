@@ -1,27 +1,29 @@
+namespace Backend.Services;
+
 using Backend.Entities;
 using Backend.Models;
 
-namespace Backend.Services;
-
 public interface IMaterialAndPackagingService
 {
-    Task<PaginatedList<MaterialImport>> GetMaterialImportPaginatedAsync(int pageIndex, int pageSize);
-    Task<List<MaterialImport>?> CreateMaterialImportsAsync(int supplierId, List<MaterialImportRequest> request);
-    Task<List<MaterialImport>?> CreateProductionCancelImportsAsync(int productId, int batchId);
-    Task<bool?> RemoveMaterialImportAsync(int matImportId, bool update = true);
+    Task<PaginatedList<MaterialImport>> GetMaterialImportsPaginatedAsync(PagingRequest pageInfo);
+    Task<List<MaterialImport>?> CreateMaterialImportsAsync(List<MaterialImportRequest> request, MaterialImportReason importReason, int? originId);
+    Task<bool?> RemoveMaterialImportsAsync(int matImportId);
 
-    Task<PaginatedList<MaterialExport>> GetMaterialExportPaginatedAsync(int pageIndex, int pageSize);
+    Task<PaginatedList<MaterialExport>> GetMaterialExportsPaginatedAsync(PagingRequest pageInfo);
     Task<List<MaterialExport>?> CreateMaterialExportsAsync(int batchId, int productId);
-    Task<bool?> RemoveMaterialExportAsync(int matExportId, bool update = true);
+    Task<bool?> RemoveMaterialExportsAsync(int matExportId);
 
-    Task<PaginatedList<Material>> GetMaterialsPaginatedAsync(int pageIndex, int pageSize);
+    Task<PaginatedList<Material>> GetMaterialsPaginatedAsync(PagingRequest pageInfo);
     Task<Material?> CreateMaterialAsync(MaterialRequest request);
     Task<Material?> UpdateMaterialAsync(int matId, MaterialRequest request);
     Task<bool> RemoveMaterialAsync(int matId);
 
+    Task<PaginatedList<PackagingMaterial>> GetPackagingMaterialPaginatedAsync(PagingRequest pageInfo);
+    Task<PackagingMaterial> CreatePackagingMaterialAsync(PackagingMaterialRequest request);
+    Task<PackagingMaterial?> UpdatePackagingMaterialAsync(int packMatId, PackagingMaterialRequest request);
+    Task<bool> RemovePackagingMaterialAsync(int packMatId);
+
     // NOTE: PRIVATE FUNCTIONS
     // Task<bool> SubtractBOMAsync(int productId);
     // Task<bool> AddBOMAsync(int productId);
-
-    // TODO: Packaging
 }

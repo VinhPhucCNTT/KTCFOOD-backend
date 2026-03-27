@@ -5,7 +5,7 @@ using Backend.Entities;
 
 public interface IInventoryService
 {
-    Task<int?> GetTotalProductInventoryCountAsync(int productId);
+    Task<decimal?> GetTotalProductInventoryCountAsync(int productId);
     Task<PaginatedList<Product>> GetProductsPaginatedAsync(PagingRequest pageInfo);
     Task<Product?> AddProductAsync(ProductRequest request);
     Task<Product?> ModifyProductAsync(int productId, ProductRequest request);

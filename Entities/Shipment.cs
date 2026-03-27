@@ -1,6 +1,6 @@
 namespace Backend.Entities;
 
-public class Shipment
+public class Shipment // NOTE: should be removed?
 {
     public Guid Id { get; set; }
     public string ProductType { get; set; } = "";

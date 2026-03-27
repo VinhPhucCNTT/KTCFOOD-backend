@@ -7,7 +7,7 @@ public class FinishedGoodsInventory
     public Product Product { get; set; } = null!;
     public int BatchId { get; set; }
     public ProductionBatch Batches { get; set; } = null!;
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     public DateOnly ProductionDate { get; set; }
     public DateOnly PreservationEndDate { get; set; }
 }

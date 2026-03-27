@@ -7,6 +7,6 @@ public class PackagingExport
     public PackagingMaterial PackagingMaterial { get; set; } = null!;
     public int BatchId { get; set; }
     public ProductionBatch ProductionBatch { get; set; } = null!;
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     public DateOnly ExportDate { get; set; }
 }

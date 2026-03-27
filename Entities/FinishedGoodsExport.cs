@@ -7,6 +7,6 @@ public class FinishedGoodsExport
     public SalesOrder SalesOrder { get; set; } = null!;
     public int ProductId { get; set; }
     public Product Product { get; set; } = null!;
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     public DateOnly ExportDate { get; set; }
 }

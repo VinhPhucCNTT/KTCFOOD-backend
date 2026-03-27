@@ -15,8 +15,8 @@ public class ProductionBatch
     public Product Product { get; set; } = null!;
     public DateOnly? ProductionDate { get; set; }
     public string Shift { get; set; } = "";
-    public int PlannedQuantity { get; set; }
-    public int ActualQuantity { get; set; }
+    public decimal PlannedQuantity { get; set; }
+    public decimal ActualQuantity { get; set; }
     public DateTime CreatedAt { get; set; }
     public ProductionBatchStatus Status { get; set; }
     public DateTime? CanceledAt { get; set; }

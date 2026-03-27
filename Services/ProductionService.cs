@@ -92,7 +92,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
             ProductionDate = DateOnly.FromDateTime(DateTime.Now),
             Shift = plan.Shift,
             PlannedQuantity = plan.PlannedQuantity,
-            ActualQuantity = 0,
+            ActualQuantity = .0M,
             Status = ProductionBatchStatus.Planned
         };
 
@@ -145,7 +145,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
             return null;
 
         // Creates material imports (re-add BOM)
-        var matImports = await materialAndPackagingService.CreateProductionCancelImportsAsync(batch.ProductId, batchId);
+        var matImports = await materialAndPackagingService.CreateMaterialImportsAsync(await CreateImports(batch.ProductId, batch.Id), MaterialImportReason.BatchCanceled, batch.Id);
         if (matImports is null)
             return null;
 
@@ -231,28 +231,29 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return boms;
     }
 
-    // NOT NEEDED ANYMORE?
-    // private async Task<List<MaterialExportDto>> CreateExports(int productId, int batchId, DateOnly exportDate)
-    // {
-    //     var boms = context.BOMs.Where(b => b.ProductId == productId);
+    private async Task<List<MaterialImportRequest>> CreateImports(int productId, int batchId)
+    {
+        var importRequests = new List<MaterialImportRequest>();
+        var boms = context.BOMs.Where(b => b.ProductId == productId);
+        var dateNow = DateOnly.FromDateTime(DateTime.Now);
 
-    //     var matExports = new List<MaterialExportDto>();
+        await boms.ForEachAsync(b =>
+        {
+            var importRequest = new MaterialImportRequest
+            {
+                MaterialId = b.MaterialId,
+                OriginId = b.Id,
+                Quantity = b.QuantityPerUnit,
+                ImportCost = 0,
+                ImportDate = dateNow,
+                Status = $"Batch #{batchId} cancelation reimport.",
+            };
 
-    //     await boms.ForEachAsync(b =>
-    //     {
-    //         var matExportDto = new MaterialExportDto
-    //         {
-    //             MaterialId = b.MaterialId,
-    //             BatchId = batchId,
-    //             Quantity = b.QuantityPerUnit,
-    //             ExportDate = exportDate
-    //         };
+            importRequests.Add(importRequest);
+        });
 
-    //         matExports.Add(matExportDto);
-    //     });
-
-    //     return matExports;
-    // }
+        return importRequests;
+    }
 
     // PRODUCTION LABOR
 
