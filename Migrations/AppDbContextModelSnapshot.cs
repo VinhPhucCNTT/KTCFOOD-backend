@@ -30,7 +30,13 @@ namespace Backend.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("MaterialId")
+                    b.Property<bool>("IsMaterial")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int?>("MaterialId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PackagingMaterialId")
                         .HasColumnType("int");
 
                     b.Property<int>("ProductId")
@@ -42,6 +48,8 @@ namespace Backend.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("MaterialId");
+
+                    b.HasIndex("PackagingMaterialId");
 
                     b.HasIndex("ProductId");
 
@@ -577,9 +585,11 @@ namespace Backend.Migrations
                 {
                     b.HasOne("Backend.Entities.Material", "Material")
                         .WithMany("BOMs")
-                        .HasForeignKey("MaterialId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("MaterialId");
+
+                    b.HasOne("Backend.Entities.PackagingMaterial", "PackagingMaterial")
+                        .WithMany()
+                        .HasForeignKey("PackagingMaterialId");
 
                     b.HasOne("Backend.Entities.Product", "Product")
                         .WithMany("BOMs")
@@ -588,6 +598,8 @@ namespace Backend.Migrations
                         .IsRequired();
 
                     b.Navigation("Material");
+
+                    b.Navigation("PackagingMaterial");
 
                     b.Navigation("Product");
                 });

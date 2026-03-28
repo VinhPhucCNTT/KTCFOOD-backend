@@ -2,6 +2,7 @@ namespace Backend.Models;
 
 public class BOMRequest
 {
-    public int MaterialId { get; set; }
+    public bool IsMaterial { get; set; } = false;
+    public int OriginId { get; set; }
     public decimal QuantityPerUnit { get; set; }
 }

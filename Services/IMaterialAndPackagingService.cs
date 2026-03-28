@@ -7,11 +7,9 @@ public interface IMaterialAndPackagingService
 {
     Task<PaginatedList<MaterialImport>> GetMaterialImportsPaginatedAsync(PagingRequest pageInfo);
     Task<List<MaterialImport>?> CreateMaterialImportsAsync(List<MaterialImportRequest> request, MaterialImportReason importReason, int? originId);
-    Task<bool?> RemoveMaterialImportAsync(int matImportId);
 
     Task<PaginatedList<MaterialExport>> GetMaterialExportsPaginatedAsync(PagingRequest pageInfo);
     Task<List<MaterialExport>?> CreateMaterialExportsAsync(int batchId, int productId);
-    Task<bool?> RemoveMaterialExportAsync(int matExportId);
 
     Task<decimal?> GetMaterialAvailableQuantity(int materialId);
     Task<PaginatedList<MaterialResponse>> GetMaterialsPaginatedAsync(PagingRequest pageInfo);
@@ -19,15 +17,13 @@ public interface IMaterialAndPackagingService
     Task<MaterialResponse?> UpdateMaterialAsync(int matId, MaterialRequest request);
     Task<bool> RemoveMaterialAsync(int matId);
 
-    Task<PaginatedList<MaterialImport>> GetPackagingMaterialImportsPaginatedAsync(PagingRequest pageInfo);
-    Task<List<MaterialImport>?> CreatePackagingMaterialImportsAsync(List<MaterialImportRequest> request, MaterialImportReason importReason, int? originId);
-    Task<bool?> RemovePackagingMaterialImportAsync(int matImportId);
+    Task<PaginatedList<PackagingImport>> GetPackagingImportsPaginatedAsync(PagingRequest pageInfo);
+    Task<List<PackagingImport>?> CreatePackagingImportsAsync(List<PackagingImportRequest> request, PackagingImportReason importReason, int? originId);
 
-    Task<PaginatedList<MaterialExport>> GetPackagingMaterialExportsPaginatedAsync(PagingRequest pageInfo);
-    Task<List<MaterialExport>?> CreatePackagingMaterialExportsAsync(int batchId, int productId);
-    Task<bool?> RemovePackagingMaterialExportAsync(int matExportId);
+    Task<PaginatedList<PackagingExport>> GetPackagingExportsPaginatedAsync(PagingRequest pageInfo);
+    Task<List<PackagingExport>?> CreatePackagingExportsAsync(int batchId, int productId);
 
-    Task<int?> GetPackagingMaterialAvailableQuantity(int materialId);
+    Task<int?> GetPackagingMaterialAvailableQuantity(int packagingId);
     Task<PackagingMaterial?> GetPackagingMaterialByUnitAsync(string unit);
     Task<PaginatedList<PackagingMaterial>> GetPackagingMaterialPaginatedAsync(PagingRequest pageInfo);
     Task<PackagingMaterial> CreatePackagingMaterialAsync(PackagingMaterialRequest request);
