@@ -31,7 +31,7 @@ public class InventoryController(IInventoryService inventoryService) : Controlle
     [HttpPut("product")]
     public async Task<IActionResult> AddProduct(ProductRequest request)
     {
-        var product = await _inventoryService.AddProductAsync(request);
+        var product = await _inventoryService.CreateProductAsync(request);
         if (product is null)
             return BadRequest("Product code already exists.");
         return Ok(product);
@@ -63,9 +63,9 @@ public class InventoryController(IInventoryService inventoryService) : Controlle
     }
 
     [HttpPost("{inventoryId:int}")]
-    public async Task<IActionResult> ModifyInventory(int inventoryId, GoodsInventoryRequest request)
+    public async Task<IActionResult> UpdateInventory(int inventoryId, DateOnly preservationEndDate)
     {
-        var newInventory = await _inventoryService.ModifyGoodsInventoryAsync(inventoryId, request);
+        var newInventory = await _inventoryService.ModifyGoodsInventoryAsync(inventoryId, preservationEndDate);
         if (newInventory is null)
             return BadRequest("Inventory item does not exist.");
         return Ok(newInventory);

@@ -8,7 +8,7 @@ public class SalesOrderRequest
     public string Status { get; set; } = "";
     public class Details
     {
-        public decimal Quantity { get; set; }
+        public int Quantity { get; set; }
         public decimal Price { get; set; }
         public string? Note { get; set; }
     }

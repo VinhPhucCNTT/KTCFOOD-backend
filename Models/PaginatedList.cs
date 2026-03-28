@@ -28,6 +28,13 @@ public class PaginatedList<T>
         var items = await source.Skip((pageInfo.PageIndex - 1) * pageInfo.PageSize).Take(pageInfo.PageSize).ToListAsync();
         return new PaginatedList<T>(items, count, pageInfo.PageIndex, pageInfo.PageSize);
     }
+
+    public static async Task<PaginatedList<TResult>> CreateAsync<TSource, TResult>(IQueryable<TSource> source, PagingRequest pageInfo, System.Linq.Expressions.Expression<Func<TSource, TResult>> selector)
+    {
+        var count = await source.CountAsync();
+        var items = await source.Skip((pageInfo.PageIndex - 1) * pageInfo.PageSize).Take(pageInfo.PageSize).Select(selector).ToListAsync();
+        return new PaginatedList<TResult>(items, count, pageInfo.PageIndex, pageInfo.PageSize);
+    }
 }
 
 public class Metadata

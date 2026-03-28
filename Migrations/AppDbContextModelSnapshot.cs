@@ -84,9 +84,6 @@ namespace Backend.Migrations
                     b.Property<DateOnly>("ExportDate")
                         .HasColumnType("date");
 
-                    b.Property<int>("OrderId")
-                        .HasColumnType("int");
-
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
@@ -113,16 +110,13 @@ namespace Backend.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("BatchId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("BatchesId")
-                        .HasColumnType("int");
-
                     b.Property<DateOnly>("PreservationEndDate")
                         .HasColumnType("date");
 
                     b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductionBatchId")
                         .HasColumnType("int");
 
                     b.Property<DateOnly>("ProductionDate")
@@ -133,9 +127,9 @@ namespace Backend.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BatchesId");
-
                     b.HasIndex("ProductId");
+
+                    b.HasIndex("ProductionBatchId");
 
                     b.ToTable("FinishedGoodsInventories");
                 });
@@ -180,13 +174,13 @@ namespace Backend.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("BatchId")
-                        .HasColumnType("int");
-
                     b.Property<DateOnly>("ExportDate")
                         .HasColumnType("date");
 
                     b.Property<int>("MaterialId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductionBatchId")
                         .HasColumnType("int");
 
                     b.Property<decimal>("Quantity")
@@ -194,9 +188,9 @@ namespace Backend.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BatchId");
-
                     b.HasIndex("MaterialId");
+
+                    b.HasIndex("ProductionBatchId");
 
                     b.ToTable("MaterialExports");
                 });
@@ -208,9 +202,6 @@ namespace Backend.Migrations
                         .HasColumnType("int");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int?>("BatchId")
-                        .HasColumnType("int");
 
                     b.Property<decimal>("ImportCost")
                         .HasColumnType("decimal(65,30)");
@@ -256,14 +247,8 @@ namespace Backend.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("BatchId")
-                        .HasColumnType("int");
-
                     b.Property<DateOnly>("ExportDate")
                         .HasColumnType("date");
-
-                    b.Property<int>("PackageId")
-                        .HasColumnType("int");
 
                     b.Property<int>("PackagingMaterialId")
                         .HasColumnType("int");
@@ -294,21 +279,26 @@ namespace Backend.Migrations
                     b.Property<DateOnly>("ImportDate")
                         .HasColumnType("date");
 
-                    b.Property<int>("PackageId")
+                    b.Property<int>("ImportReason")
                         .HasColumnType("int");
 
                     b.Property<int>("PackagingMaterialId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("ProductionBatchId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("Quantity")
                         .HasColumnType("decimal(65,30)");
 
-                    b.Property<int>("SupplierId")
+                    b.Property<int?>("SupplierId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
                     b.HasIndex("PackagingMaterialId");
+
+                    b.HasIndex("ProductionBatchId");
 
                     b.HasIndex("SupplierId");
 
@@ -420,9 +410,6 @@ namespace Backend.Migrations
                         .HasColumnType("int");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("BatchId")
-                        .HasColumnType("int");
 
                     b.Property<string>("Note")
                         .IsRequired()
@@ -643,40 +630,40 @@ namespace Backend.Migrations
 
             modelBuilder.Entity("Backend.Entities.FinishedGoodsInventory", b =>
                 {
-                    b.HasOne("Backend.Entities.ProductionBatch", "Batches")
-                        .WithMany("FinishedGoods")
-                        .HasForeignKey("BatchesId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("Backend.Entities.Product", "Product")
                         .WithMany("FinishedGoods")
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Batches");
+                    b.HasOne("Backend.Entities.ProductionBatch", "ProductionBatch")
+                        .WithMany("FinishedGoods")
+                        .HasForeignKey("ProductionBatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Product");
+
+                    b.Navigation("ProductionBatch");
                 });
 
             modelBuilder.Entity("Backend.Entities.MaterialExport", b =>
                 {
-                    b.HasOne("Backend.Entities.ProductionBatch", "Batch")
-                        .WithMany("MatExports")
-                        .HasForeignKey("BatchId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("Backend.Entities.Material", "Material")
                         .WithMany("MatExports")
                         .HasForeignKey("MaterialId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Batch");
+                    b.HasOne("Backend.Entities.ProductionBatch", "ProductionBatch")
+                        .WithMany("MatExports")
+                        .HasForeignKey("ProductionBatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Material");
+
+                    b.Navigation("ProductionBatch");
                 });
 
             modelBuilder.Entity("Backend.Entities.MaterialImport", b =>
@@ -729,13 +716,17 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Backend.Entities.ProductionBatch", "ProductionBatch")
+                        .WithMany()
+                        .HasForeignKey("ProductionBatchId");
+
                     b.HasOne("Backend.Entities.Supplier", "Supplier")
                         .WithMany("PacImports")
-                        .HasForeignKey("SupplierId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("SupplierId");
 
                     b.Navigation("PackagingMaterial");
+
+                    b.Navigation("ProductionBatch");
 
                     b.Navigation("Supplier");
                 });

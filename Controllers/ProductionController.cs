@@ -12,6 +12,22 @@ public class ProductionController(IProductionService productionService) : Contro
 {
     private readonly IProductionService _productionService = productionService;
 
+    [HttpGet("plan/{planId:int}/remaining")]
+    public async Task<IActionResult> GetPlanRemaining(int planId)
+    {
+        var remaining = await _productionService.GetPlansRemainingItemsAsync(planId);
+        if (remaining is null)
+            return BadRequest("Plan does not exist");
+        return Ok(remaining);
+    }
+
+    [HttpGet("plan/{planId:int}/check-finished")]
+    public async Task<IActionResult> CheckIsPlanFinished(int planId)
+    {
+        bool response = await _productionService.IsProductionPlanFinishedAsync(planId);
+        return Ok(response);
+    }
+
     [HttpGet("plan")]
     public async Task<IActionResult> GetPlans([FromQuery] PagingRequest request)
     {
@@ -61,6 +77,15 @@ public class ProductionController(IProductionService productionService) : Contro
         return Ok(list);
     }
 
+    [HttpGet("batch/plan/{planId:int}")]
+    public async Task<IActionResult> GetPlanBatches(int planId)
+    {
+        var batches = await _productionService.GetProductionPlanBatchesAsync(planId);
+        if (batches is null)
+            return BadRequest("Plan does not exist");
+        return Ok(batches);
+    }
+
     [HttpGet("batch/{batchId:int}")]
     public async Task<IActionResult> GetBatchById(int batchId)
     {
@@ -71,9 +96,9 @@ public class ProductionController(IProductionService productionService) : Contro
     }
 
     [HttpGet("batch/{batchId:int}/create")]
-    public async Task<IActionResult> CreateBatch(int batchId)
+    public async Task<IActionResult> CreateBatch(int batchId, [FromQuery] int plannedQuantity)
     {
-        var batch = await _productionService.CreateProductionBatchAsync(batchId);
+        var batch = await _productionService.CreateProductionBatchAsync(batchId, plannedQuantity);
         if (batch is null)
             return BadRequest("Production batch does not exist.");
         return Ok(batch);
@@ -125,6 +150,15 @@ public class ProductionController(IProductionService productionService) : Contro
         return Ok();
     }
 
+
+    [HttpGet("bom/check-satisfied/{planId:int}")]
+    public async Task<IActionResult> IsBOMSatisfied(int planId)
+    {
+        var response = await _productionService.IsBOMSatisfiedAsync(planId);
+        if (response is null)
+            return BadRequest("Production plan or BOM does not exist.");
+        return Ok(response);
+    }
 
     [HttpGet("bom/{productId:int}")]
     public async Task<IActionResult> GetBOMs(int productId, [FromQuery] PagingRequest pageInfo)

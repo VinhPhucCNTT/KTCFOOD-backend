@@ -13,17 +13,24 @@ public interface IMaterialAndPackagingService
     Task<List<MaterialExport>?> CreateMaterialExportsAsync(int batchId, int productId);
     Task<bool?> RemoveMaterialExportAsync(int matExportId);
 
-    Task<PaginatedList<Material>> GetMaterialsPaginatedAsync(PagingRequest pageInfo);
-    Task<Material?> CreateMaterialAsync(MaterialRequest request);
-    Task<Material?> UpdateMaterialAsync(int matId, MaterialRequest request);
+    Task<decimal?> GetMaterialAvailableQuantity(int materialId);
+    Task<PaginatedList<MaterialResponse>> GetMaterialsPaginatedAsync(PagingRequest pageInfo);
+    Task<MaterialResponse?> CreateMaterialAsync(MaterialRequest request);
+    Task<MaterialResponse?> UpdateMaterialAsync(int matId, MaterialRequest request);
     Task<bool> RemoveMaterialAsync(int matId);
 
+    Task<PaginatedList<MaterialImport>> GetPackagingMaterialImportsPaginatedAsync(PagingRequest pageInfo);
+    Task<List<MaterialImport>?> CreatePackagingMaterialImportsAsync(List<MaterialImportRequest> request, MaterialImportReason importReason, int? originId);
+    Task<bool?> RemovePackagingMaterialImportAsync(int matImportId);
+
+    Task<PaginatedList<MaterialExport>> GetPackagingMaterialExportsPaginatedAsync(PagingRequest pageInfo);
+    Task<List<MaterialExport>?> CreatePackagingMaterialExportsAsync(int batchId, int productId);
+    Task<bool?> RemovePackagingMaterialExportAsync(int matExportId);
+
+    Task<int?> GetPackagingMaterialAvailableQuantity(int materialId);
+    Task<PackagingMaterial?> GetPackagingMaterialByUnitAsync(string unit);
     Task<PaginatedList<PackagingMaterial>> GetPackagingMaterialPaginatedAsync(PagingRequest pageInfo);
     Task<PackagingMaterial> CreatePackagingMaterialAsync(PackagingMaterialRequest request);
     Task<PackagingMaterial?> UpdatePackagingMaterialAsync(int packMatId, PackagingMaterialRequest request);
     Task<bool> RemovePackagingMaterialAsync(int packMatId);
-
-    // NOTE: PRIVATE FUNCTIONS
-    // Task<bool> SubtractBOMAsync(int productId);
-    // Task<bool> AddBOMAsync(int productId);
 }

@@ -1,13 +1,52 @@
+namespace Backend.Services;
+
 using Backend.Data;
 using Backend.Entities;
 using Backend.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace Backend.Services;
-
-public class ProductionService(AppDbContext context, IMaterialAndPackagingService materialAndPackagingService) : IProductionService
+public class ProductionService(AppDbContext context, IMaterialAndPackagingService materialAndPackagingService, IInventoryService inventoryService) : IProductionService
 {
     // PRODUCTION PLAN
+
+    public async Task<int?> GetPlansRemainingItemsAsync(int planId)
+    {
+        var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
+        if (plan is null) return null;
+
+        return await _getPlanRemainingItemsAsync(plan);
+    }
+
+    public async Task<bool> IsProductionPlanFinishedAsync(int planId)
+    {
+        // Is the plan valid?
+        var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
+        if (plan is null)
+            return false;
+        if (plan.Status == ProductionPlanStatus.Finished)
+            return true;
+
+        // Is there enough in inventory?
+        var inventoryCount = await inventoryService.GetTotalProductInventoryCountAsync(plan.ProductId);
+        if (inventoryCount is null)
+            return false;
+        if (inventoryCount >= plan.PlannedQuantity)
+            return true;
+
+        // Are all of its associated batches marked as completed?
+        int acc = 0;
+        var batches = await GetProductionPlanBatchesAsync(planId);
+        if (batches is null) return false; // NOTE: Shouldn't happen
+        foreach (var batch in batches)
+        {
+            if (batch.Status != ProductionBatchStatus.Finished)
+                return false;
+            acc += batch.ActualQuantity;
+        }
+
+        // Does it all adds up to (and exceeding?) the planned quantity?
+        return acc >= plan.PlannedQuantity;
+    }
 
     public async Task<PaginatedList<ProductionPlan>> GetPlansPaginatedAsync(PagingRequest pageInfo)
     {
@@ -26,6 +65,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         var plan = new ProductionPlan
         {
             ProductId = request.ProductId,
+            Status = ProductionPlanStatus.Drafted,
             PlannedQuantity = request.PlannedQuantity,
             Shift = request.Shift,
             StartDate = request.StartDate,
@@ -38,7 +78,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
     public async Task<ProductionPlan?> UpdateProductionPlanAsync(int planId, ProductionPlanRequest request)
     {
         var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
-        if (plan is null)
+        if (plan is null || plan.Status != ProductionPlanStatus.Drafted)
             return null;
 
         plan.ProductId = request.ProductId; // NOTE: Frontend should recheck BOMs if productId change
@@ -55,11 +95,27 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
     public async Task<bool> DeleteProductionPlanAsync(int planId)
     {
         var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
-        if (plan is null)
+        if (plan is null || plan.Status != ProductionPlanStatus.Drafted)
             return false;
 
-        // FRONTEND: Note that deleting a production plan will also delete all its batches.
         context.ProductionPlans.Remove(plan);
+        await context.SaveChangesAsync();
+
+        return true;
+    }
+
+    // Marks a production plan as completed
+    // Will be called once the last production batch is finished
+    private async Task<bool> CompleteProductionPlanAsync(int planId)
+    {
+        var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
+        if (plan is null) return false;
+        if (plan.Status == ProductionPlanStatus.Finished) return true;
+
+        var result = await IsProductionPlanFinishedAsync(planId);
+        if (!result) return false;
+
+        plan.Status = ProductionPlanStatus.Finished;
         await context.SaveChangesAsync();
 
         return true;
@@ -73,6 +129,13 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return list;
     }
 
+    public async Task<List<ProductionBatch>?> GetProductionPlanBatchesAsync(int planId)
+    {
+        var list = await context.ProductionBatches.Where(b => b.ProductionPlanId == planId).ToListAsync();
+        return list;
+    }
+
+    // TODO: REPLACE THIS WITH PROPER QUERY FUNCTION
     public async Task<ProductionBatch?> QueryBatchByIdAsync(int batchId)
     {
         var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
@@ -80,27 +143,41 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     }
 
-    public async Task<ProductionBatch?> CreateProductionBatchAsync(int planId)
+    public async Task<ProductionBatch?> CreateProductionBatchAsync(int planId, int plannedQuantity)
     {
         var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
-        if (plan is null)
+        if (plan is null || plan.Status == ProductionPlanStatus.Finished)
             return null;
+
+        var temp = await IsBOMSatisfiedAsync(planId);
+        if (temp is null || temp == false)
+            return null;
+
+        if (plan.Status == ProductionPlanStatus.Drafted)
+            plan.Status = ProductionPlanStatus.InProgress;
+
+        int remaining = await _getPlanRemainingItemsAsync(plan);
+        if (remaining <= 0) return null; // Plan is already full
+        plannedQuantity = Math.Min(remaining, plannedQuantity);
 
         var batch = new ProductionBatch
         {
+            Status = ProductionBatchStatus.Planned,
             ProductId = plan.ProductId,
+            ProductionPlanId = plan.Id,
             ProductionDate = DateOnly.FromDateTime(DateTime.Now),
             Shift = plan.Shift,
-            PlannedQuantity = plan.PlannedQuantity,
-            ActualQuantity = .0M,
-            Status = ProductionBatchStatus.Planned
+            PlannedQuantity = plannedQuantity,
+            ActualQuantity = 0,
         };
 
         context.ProductionBatches.Add(batch);
+        plan.PlannedQuantity -= plannedQuantity;
         await context.SaveChangesAsync();
 
         return batch;
     }
+
 
 
     public async Task<ProductionBatch?> UpdateProductionBatchAsync(int batchId, ProductionBatchRequest request)
@@ -190,7 +267,40 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return true;
     }
 
+    private async Task<int> _getPlanRemainingItemsAsync(ProductionPlan productionPlan)
+    {
+        var batches = context.ProductionBatches.Where(b => b.ProductionPlanId == productionPlan.Id);
+        int acc = 0;
+        foreach (var batch in batches)
+        {
+            if (batch.Status != ProductionBatchStatus.Canceled)
+                acc += batch.ActualQuantity;
+        }
+
+        return productionPlan.PlannedQuantity - acc;
+    }
+
     // BOM
+
+    public async Task<bool?> IsBOMSatisfiedAsync(int planId)
+    {
+        var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
+        if (plan is null) return null;
+
+        var boms = context.BOMs.Where(b => b.ProductId == plan.ProductId);
+        if (!await boms.AnyAsync()) return null;
+
+        foreach (var bom in boms)
+        {
+            var materials = await materialAndPackagingService.GetMaterialAvailableQuantity(bom.MaterialId);
+            if (materials is null) return false;
+
+            var required = plan.PlannedQuantity * bom.QuantityPerUnit;
+            if (required > materials) return false;
+        }
+
+        return true;
+    }
 
     public async Task<PaginatedList<BOM>?> GetBOMsAsync(int productId, PagingRequest pageInfo)
     {
@@ -262,7 +372,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         if (!await context.ProductionBatches.AnyAsync(b => b.Id == batchId))
             return null;
 
-        var list = context.ProductionLabors.Where(l => l.BatchId == batchId);
+        var list = context.ProductionLabors.Where(l => l.ProductionBatchId == batchId);
         return await PaginatedList<ProductionLabor>.CreateAsync(list, pageInfo);
     }
 

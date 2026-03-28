@@ -22,6 +22,5 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ProductionLabor> ProductionLabors { get; set; }
     public DbSet<SalesOrder> SalesOrders { get; set; }
     public DbSet<SalesOrderDetail> SalesOrderDetails { get; set; }
-    public DbSet<Shipment> Shipments { get; set; }
     public DbSet<ProductionPlan> ProductionPlans { get; set; }
 }

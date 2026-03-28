@@ -9,13 +9,13 @@ public class InventoryService(AppDbContext context) : IInventoryService
 {
     // PRODUCTS
 
-    public async Task<decimal?> GetTotalProductInventoryCountAsync(int productId)
+    public async Task<int?> GetTotalProductInventoryCountAsync(int productId)
     {
         var inventory = context.FinishedGoodsInventories.Where(i => i.ProductId == productId);
         if (!await inventory.AnyAsync())
             return null;
 
-        decimal result = 0;
+        int result = 0;
         await inventory.ForEachAsync(i => result += i.Quantity);
 
         return result;
@@ -27,7 +27,7 @@ public class InventoryService(AppDbContext context) : IInventoryService
         return list;
     }
 
-    public async Task<Product?> AddProductAsync(ProductRequest request)
+    public async Task<Product?> CreateProductAsync(ProductRequest request)
     {
         if (await context.Products.AnyAsync(p => p.ProductCode == request.ProductCode))
             return null;
@@ -37,7 +37,8 @@ public class InventoryService(AppDbContext context) : IInventoryService
             ProductName = request.ProductName,
             ProductCode = request.ProductCode,
             Unit = request.Unit,
-            StandardPrice = request.StandardPrice
+            StandardPrice = request.StandardPrice,
+            CreatedAt = DateTime.Now
         };
 
         context.Products.Add(product);
@@ -83,13 +84,34 @@ public class InventoryService(AppDbContext context) : IInventoryService
         return list;
     }
 
-    public async Task<FinishedGoodsInventory?> ModifyGoodsInventoryAsync(int inventoryId, GoodsInventoryRequest request)
+    public async Task<FinishedGoodsInventory?> CreateGoodsInventory(GoodsInventoryCreateRequest request)
+    {
+        if (!await context.Products.AnyAsync(p => p.Id == request.ProductId) ||
+            !await context.ProductionBatches.AnyAsync(b => b.Id == request.ProductionBatchId))
+            return null;
+
+        var goodInventory = new FinishedGoodsInventory
+        {
+            ProductId = request.ProductId,
+            ProductionBatchId = request.ProductionBatchId,
+            Quantity = request.Quantity,
+            ProductionDate = request.ProductionDate,
+            PreservationEndDate = request.PreservationEndDate
+        };
+
+        context.FinishedGoodsInventories.Add(goodInventory);
+        await context.SaveChangesAsync();
+
+        return goodInventory;
+    }
+
+    public async Task<FinishedGoodsInventory?> ModifyGoodsInventoryAsync(int inventoryId, DateOnly preservationEndDate)
     {
         var inventory = await context.FinishedGoodsInventories.FirstOrDefaultAsync(i => i.Id == inventoryId);
         if (inventory is null)
             return null;
 
-        inventory.PreservationEndDate = request.PreservationEndDate;
+        inventory.PreservationEndDate = preservationEndDate;
         await context.SaveChangesAsync();
 
         return inventory;

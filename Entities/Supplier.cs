@@ -7,6 +7,6 @@ public class Supplier
     public string? PhoneNumber { get; set; }
     public string? Email { get; set; }
 
-    public ICollection<MaterialImport> MatImports { get; } = [];
-    public ICollection<PackagingImport> PacImports { get; } = [];
+    public ICollection<MaterialImport> MaterialImports { get; } = [];
+    public ICollection<PackagingImport> PackagingImports { get; } = [];
 }

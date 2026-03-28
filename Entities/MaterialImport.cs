@@ -15,7 +15,7 @@ public class MaterialImport
     public MaterialImportReason ImportReason { get; set; }
     public int? SupplierId { get; set; }
     public Supplier? Supplier { get; set; }
-    public int? BatchId { get; set; }
+    public int? ProductionBatchId { get; set; }
     public ProductionBatch? ProductionBatch { get; set; }
     public decimal Quantity { get; set; }
     public decimal ImportCost { get; set; }

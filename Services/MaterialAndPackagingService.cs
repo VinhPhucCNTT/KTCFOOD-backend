@@ -56,15 +56,15 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             {
                 case MaterialImportReason.Purchased:
                     matImport.SupplierId = originId;
-                    matImport.BatchId = null;
+                    matImport.ProductionBatchId = null;
                     break;
                 case MaterialImportReason.BatchCanceled:
                     matImport.SupplierId = null;
-                    matImport.BatchId = originId;
+                    matImport.ProductionBatchId = originId;
                     break;
                 default: // Correction
                     matImport.SupplierId = null;
-                    matImport.BatchId = null;
+                    matImport.ProductionBatchId = null;
                     break;
             }
 
@@ -112,7 +112,7 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             var materialExport = new MaterialExport
             {
                 MaterialId = b.MaterialId,
-                BatchId = batchId,
+                ProductionBatchId = batchId,
                 Quantity = b.QuantityPerUnit,
                 ExportDate = dateNow
             };
@@ -134,13 +134,32 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
     }
 
 
-    public async Task<PaginatedList<Material>> GetMaterialsPaginatedAsync(PagingRequest pageInfo)
+    public async Task<decimal?> GetMaterialAvailableQuantity(int materialId)
     {
-        var list = await PaginatedList<Material>.CreateAsync(context.Materials, pageInfo);
+        if (!await context.Materials.AnyAsync(m => m.Id == materialId))
+            return null;
+
+        decimal exportQuantities = 0;
+        await context.MaterialExports.ForEachAsync(me =>
+        {
+            exportQuantities += me.Quantity;
+        });
+        decimal importQuantities = 0;
+        await context.MaterialImports.ForEachAsync(me =>
+        {
+            importQuantities += me.Quantity;
+        });
+
+        return importQuantities - exportQuantities;
+    }
+
+    public async Task<PaginatedList<MaterialResponse>> GetMaterialsPaginatedAsync(PagingRequest pageInfo)
+    {
+        var list = await PaginatedList<MaterialResponse>.CreateAsync(context.Materials, pageInfo, m => new MaterialResponse(m));
         return list;
     }
 
-    public async Task<Material?> CreateMaterialAsync(MaterialRequest request)
+    public async Task<MaterialResponse?> CreateMaterialAsync(MaterialRequest request)
     {
         if (await context.Materials.AnyAsync(m => m.Name == request.Name))
             return null;
@@ -156,10 +175,10 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         context.Materials.Add(material);
         await context.SaveChangesAsync();
 
-        return material;
+        return new MaterialResponse(material);
     }
 
-    public async Task<Material?> UpdateMaterialAsync(int matId, MaterialRequest request)
+    public async Task<MaterialResponse?> UpdateMaterialAsync(int matId, MaterialRequest request)
     {
         var material = await context.Materials.FirstOrDefaultAsync(m => m.Id == matId);
         if (material is null)
@@ -172,18 +191,82 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         material.AvgPrice = request.AvgPrice;
 
         await context.SaveChangesAsync();
-        return material;
+        return new MaterialResponse(material);
     }
 
     public async Task<bool> RemoveMaterialAsync(int matId)
     {
+        var material = await context.Materials.FirstOrDefaultAsync(m => m.Id == matId);
+        if (material is null)
+            return false;
+
+        context.Materials.Remove(material);
+        await context.SaveChangesAsync();
+
+        return true;
+    }
+
+    public async Task<PaginatedList<MaterialImport>> GetPackagingMaterialImportsPaginatedAsync(PagingRequest pageInfo)
+    {
+        throw new NotImplementedException();
+    }
+
+    public async Task<List<MaterialImport>?> CreatePackagingMaterialImportsAsync(List<MaterialImportRequest> request, MaterialImportReason importReason, int? originId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public async Task<bool?> RemovePackagingMaterialImportAsync(int matImportId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public async Task<PaginatedList<MaterialExport>> GetPackagingMaterialExportsPaginatedAsync(PagingRequest pageInfo)
+    {
+        throw new NotImplementedException();
+    }
+
+    public async Task<List<MaterialExport>?> CreatePackagingMaterialExportsAsync(int batchId, int productId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public async Task<bool?> RemovePackagingMaterialExportAsync(int matExportId)
+    {
         throw new NotImplementedException();
     }
 
 
+    public async Task<int?> GetPackagingMaterialAvailableQuantity(int packagingId)
+    {
+        if (!await context.PackagingMaterials.AnyAsync(m => m.Id == packagingId))
+            return null;
+
+        int exportQuantities = 0;
+        await context.PackagingExports.ForEachAsync(me =>
+        {
+            exportQuantities += me.Quantity;
+        });
+        int importQuantities = 0;
+        await context.PackagingImports.ForEachAsync(me =>
+        {
+            importQuantities += me.Quantity;
+        });
+
+        return importQuantities - exportQuantities;
+    }
+
+    public async Task<PackagingMaterial?> GetPackagingMaterialByUnitAsync(string unit)
+    {
+        unit = unit.ToLower();
+        var packagingMaterial = await context.PackagingMaterials.FirstOrDefaultAsync(pm => pm.CorrespondingUnit.ToLower() == unit);
+        return packagingMaterial;
+    }
+
     public async Task<PaginatedList<PackagingMaterial>> GetPackagingMaterialPaginatedAsync(PagingRequest pageInfo)
     {
-        throw new NotImplementedException();
+        var list = await PaginatedList<PackagingMaterial>.CreateAsync(context.PackagingMaterials, pageInfo);
+        return list;
     }
 
     public async Task<PackagingMaterial> CreatePackagingMaterialAsync(PackagingMaterialRequest request)
