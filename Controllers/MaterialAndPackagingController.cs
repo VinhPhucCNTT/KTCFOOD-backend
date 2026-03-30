@@ -20,7 +20,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
         return Ok(list);
     }
 
-    [HttpPut("material/import/create")]
+    [HttpPut("material/import")]
     public async Task<IActionResult> CreateMaterialImports(List<MaterialImportRequest> request, [FromQuery] MaterialImportReason importReason, [FromQuery] int? originId)
     {
         var list = await _materialAndPackagingService.CreateMaterialImportsAsync(request, importReason, originId);
@@ -36,7 +36,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
         return Ok(list);
     }
 
-    [HttpGet("material/export/create")]
+    [HttpPut("material/export")]
     public async Task<IActionResult> CreateMaterialExports([FromQuery] int batchId, [FromQuery] int productId)
     {
         var list = await _materialAndPackagingService.CreateMaterialExportsAsync(batchId, productId);
@@ -96,7 +96,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
         return Ok(list);
     }
 
-    [HttpPut("packaging/import/create")]
+    [HttpPut("packaging/import")]
     public async Task<IActionResult> CreatePackagingImports(List<PackagingImportRequest> request, [FromQuery] PackagingImportReason importReason, [FromQuery] int? originId)
     {
         var list = await _materialAndPackagingService.CreatePackagingImportsAsync(request, importReason, originId);
@@ -112,7 +112,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
         return Ok(list);
     }
 
-    [HttpGet("packaging/export/create")]
+    [HttpPut("packaging/export")]
     public async Task<IActionResult> CreatePackagingExports([FromQuery] int batchId, [FromQuery] int productId)
     {
         var list = await _materialAndPackagingService.CreatePackagingExportsAsync(batchId, productId);

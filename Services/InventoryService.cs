@@ -21,12 +21,6 @@ public class InventoryService(AppDbContext context) : IInventoryService
         return result;
     }
 
-    public async Task<PaginatedList<Product>> GetProductsPaginatedAsync(PagingRequest pageInfo)
-    {
-        var list = await PaginatedList<Product>.CreateAsync(context.Products, pageInfo);
-        return list;
-    }
-
     public async Task<QueryResponse<ProductResponse>> QueryProductsAsync(QuerySpecification<Product> spec)
     {
         var response = await QueryResponse<Product>.CreateAsync(context.Products, spec, p => new ProductResponse(p));
@@ -83,12 +77,6 @@ public class InventoryService(AppDbContext context) : IInventoryService
 
 
     // FINISHED GOODS INVENTORIES (note: this name sucks ass)
-
-    public async Task<PaginatedList<FinishedGoodsInventory>> GetInventoryPaginatedAsync(PagingRequest pageInfo)
-    {
-        var list = await PaginatedList<FinishedGoodsInventory>.CreateAsync(context.FinishedGoodsInventories, pageInfo);
-        return list;
-    }
 
     public async Task<QueryResponse<FinishedGoodsInventory>> QueryInventoriesAsync(QuerySpecification<FinishedGoodsInventory> spec)
     {

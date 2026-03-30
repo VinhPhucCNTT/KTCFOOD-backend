@@ -7,12 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPackagingService
 {
-    public async Task<PaginatedList<MaterialImport>> GetMaterialImportsPaginatedAsync(PagingRequest pageInfo)
-    {
-        var list = await PaginatedList<MaterialImport>.CreateAsync(context.MaterialImports, pageInfo);
-        return list;
-    }
-
     public async Task<QueryResponse<MaterialImport>> QueryMaterialImportsAsync(QuerySpecification<MaterialImport> spec)
     {
         var response = await QueryResponse<MaterialImport>.CreateAsync(context.MaterialImports, spec);
@@ -87,12 +81,6 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
     // }
 
 
-    public async Task<PaginatedList<MaterialExport>> GetMaterialExportsPaginatedAsync(PagingRequest pageInfo)
-    {
-        var list = await PaginatedList<MaterialExport>.CreateAsync(context.MaterialExports, pageInfo);
-        return list;
-    }
-
     public async Task<QueryResponse<MaterialExport>> QueryMaterialExportsAsync(QuerySpecification<MaterialExport> spec)
     {
         var response = await QueryResponse<MaterialExport>.CreateAsync(context.MaterialExports, spec);
@@ -122,6 +110,9 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             };
             materialExports.Add(materialExport);
         });
+
+        context.MaterialExports.AddRange(materialExports);
+        await context.SaveChangesAsync();
 
         return materialExports;
     }
@@ -155,12 +146,6 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         });
 
         return importQuantities - exportQuantities;
-    }
-
-    public async Task<PaginatedList<MaterialResponse>> GetMaterialsPaginatedAsync(PagingRequest pageInfo)
-    {
-        var list = await PaginatedList<MaterialResponse>.CreateAsync(context.Materials, pageInfo, m => new MaterialResponse(m));
-        return list;
     }
 
     public async Task<QueryResponse<MaterialResponse>> QueryMaterialsAsync(QuerySpecification<Material> spec)
@@ -214,12 +199,6 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         await context.SaveChangesAsync();
 
         return true;
-    }
-
-    public async Task<PaginatedList<PackagingImport>> GetPackagingImportsPaginatedAsync(PagingRequest pageInfo)
-    {
-        var list = await PaginatedList<PackagingImport>.CreateAsync(context.PackagingImports, pageInfo);
-        return list;
     }
 
     public async Task<QueryResponse<PackagingImport>> QueryPackagingMaterialImportsAsync(QuerySpecification<PackagingImport> spec)
@@ -282,12 +261,6 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         return pacImports;
     }
 
-    public async Task<PaginatedList<PackagingExport>> GetPackagingExportsPaginatedAsync(PagingRequest pageInfo)
-    {
-        var list = await PaginatedList<PackagingExport>.CreateAsync(context.PackagingExports, pageInfo);
-        return list;
-    }
-
     public async Task<QueryResponse<PackagingExport>> QueryPackagingMaterialExportsAsync(QuerySpecification<PackagingExport> spec)
     {
         var response = await QueryResponse<PackagingExport>.CreateAsync(context.PackagingExports, spec);
@@ -305,7 +278,7 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             return null;
 
         var dateNow = DateOnly.FromDateTime(DateTime.Now);
-        var materialExports = new List<PackagingExport>();
+        var packagingExports = new List<PackagingExport>();
         await boms.ForEachAsync(b =>
         {
             var materialExport = new PackagingExport
@@ -315,10 +288,13 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
                 Quantity = Convert.ToInt32(b.QuantityPerUnit),
                 ExportDate = dateNow
             };
-            materialExports.Add(materialExport);
+            packagingExports.Add(materialExport);
         });
 
-        return materialExports;
+        context.PackagingExports.AddRange(packagingExports);
+        await context.SaveChangesAsync();
+
+        return packagingExports;
     }
 
     public async Task<int?> GetPackagingMaterialAvailableQuantity(int packagingId)
@@ -345,12 +321,6 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         unit = unit.ToLower();
         var packagingMaterial = await context.PackagingMaterials.FirstOrDefaultAsync(pm => pm.Unit.ToLower() == unit);
         return packagingMaterial;
-    }
-
-    public async Task<PaginatedList<PackagingMaterial>> GetPackagingMaterialPaginatedAsync(PagingRequest pageInfo)
-    {
-        var list = await PaginatedList<PackagingMaterial>.CreateAsync(context.PackagingMaterials, pageInfo);
-        return list;
     }
 
     public async Task<QueryResponse<PackagingMaterialResponse>> QueryPackagingMaterialsAsync(QuerySpecification<PackagingMaterial> spec)

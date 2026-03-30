@@ -49,12 +49,6 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return acc >= plan.PlannedQuantity;
     }
 
-    public async Task<PaginatedList<ProductionPlan>> GetPlansPaginatedAsync(PagingRequest pageInfo)
-    {
-        var list = await PaginatedList<ProductionPlan>.CreateAsync(context.ProductionPlans, pageInfo);
-        return list;
-    }
-
     public async Task<QueryResponse<ProdPlanResponse>> QueryPlansAsync(QuerySpecification<ProductionPlan> spec)
     {
         var response = await QueryResponse<ProductionPlan>.CreateAsync(context.ProductionPlans, spec, p => new ProdPlanResponse(p));
@@ -78,6 +72,9 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
             StartDate = request.StartDate,
             EndDate = request.EndDate,
         };
+
+        context.ProductionPlans.Add(plan);
+        await context.SaveChangesAsync();
 
         return plan;
     }
@@ -130,24 +127,10 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     // PRODUCTION BATCH
 
-    public async Task<PaginatedList<ProductionBatch>> GetBatchesPaginatedAsync(PagingRequest pageInfo)
-    {
-        var list = await PaginatedList<ProductionBatch>.CreateAsync(context.ProductionBatches, pageInfo);
-        return list;
-    }
-
     public async Task<List<ProductionBatch>?> GetProductionPlanBatchesAsync(int planId)
     {
         var list = await context.ProductionBatches.Where(b => b.ProductionPlanId == planId).ToListAsync();
         return list;
-    }
-
-    // TODO: REPLACE THIS WITH PROPER QUERY FUNCTION
-    public async Task<ProductionBatch?> QueryBatchByIdAsync(int batchId)
-    {
-        var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
-        return batch;
-
     }
 
     public async Task<QueryResponse<ProductionBatch>> QueryBatchesAsync(QuerySpecification<ProductionBatch> spec)
@@ -191,8 +174,6 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return batch;
     }
 
-
-
     public async Task<ProductionBatch?> UpdateProductionBatchAsync(int batchId, ProductionBatchRequest request)
     {
         var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
@@ -204,6 +185,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         batch.ProductionDate = request.ProductionDate;
         batch.Shift = request.Shift;
         batch.PlannedQuantity = request.PlannedQuantity;
+
+        await context.SaveChangesAsync();
 
         return batch;
     }
@@ -237,6 +220,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         batch.Status = ProductionBatchStatus.InProgress;
         batch.ActualQuantity = 0; // Sanity check
 
+        await context.SaveChangesAsync();
+
         return batch;
     }
 
@@ -247,11 +232,11 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
             return null;
 
         // Creates material imports (re-add BOM)
-        var matImports = await materialAndPackagingService.CreateMaterialImportsAsync(await CreateMaterialImports(batch.ProductId, batch.Id), MaterialImportReason.BatchCanceled, batch.Id);
+        var matImports = await materialAndPackagingService.CreateMaterialImportsAsync(await CreateMaterialImportRequests(batch.ProductId, batch.Id), MaterialImportReason.BatchCanceled, batch.Id);
         if (matImports is null)
             return null;
 
-        var pacImports = await materialAndPackagingService.CreatePackagingImportsAsync(await CreatePackagaingImports(batch.ProductId, batch.Id), PackagingImportReason.BatchCanceled, batch.Id);
+        var pacImports = await materialAndPackagingService.CreatePackagingImportsAsync(await CreatePackagaingImportRequests(batch.ProductId, batch.Id), PackagingImportReason.BatchCanceled, batch.Id);
         if (pacImports is null)
         { // REVERT
             context.MaterialImports.RemoveRange(matImports);
@@ -348,15 +333,6 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return true;
     }
 
-    public async Task<PaginatedList<BOM>?> GetBOMsAsync(int productId, PagingRequest pageInfo)
-    {
-        if (!await context.Products.AnyAsync(p => p.Id == productId))
-            return null;
-
-        var list = context.BOMs.Where(b => b.ProductId == productId);
-        return await PaginatedList<BOM>.CreateAsync(list, pageInfo);
-    }
-
     public async Task<QueryResponse<BOM>?> QueryBOMsAsync(QuerySpecification<BOM> spec)
     {
         var response = await QueryResponse<BOM>.CreateAsync(context.BOMs, spec);
@@ -403,7 +379,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return boms;
     }
 
-    public async Task<List<MaterialImportRequest>> CreateMaterialImports(int productId, int batchId)
+    public async Task<List<MaterialImportRequest>> CreateMaterialImportRequests(int productId, int batchId)
     {
         var importRequests = new List<MaterialImportRequest>();
         var boms = context.BOMs.Where(b => b.ProductId == productId);
@@ -415,7 +391,6 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
             var importRequest = new MaterialImportRequest
             {
                 MaterialId = b.MaterialId ?? -1,
-                OriginId = b.Id,
                 Quantity = b.QuantityPerUnit,
                 ImportCost = 0,
                 ImportDate = dateNow,
@@ -428,7 +403,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return importRequests;
     }
 
-    public async Task<List<PackagingImportRequest>> CreatePackagaingImports(int productId, int batchId)
+    public async Task<List<PackagingImportRequest>> CreatePackagaingImportRequests(int productId, int batchId)
     {
         var importRequests = new List<PackagingImportRequest>();
         var boms = context.BOMs.Where(b => b.ProductId == productId);

@@ -93,13 +93,6 @@ public class ProductionController(IProductionService productionService) : Contro
     }
 
 
-    [HttpGet("batch")]
-    public async Task<IActionResult> GetBatches([FromQuery] PagingRequest request)
-    {
-        var list = await _productionService.GetBatchesPaginatedAsync(request);
-        return Ok(list);
-    }
-
     [HttpGet("batch/plan/{planId:int}")]
     public async Task<IActionResult> GetPlanBatches(int planId)
     {
@@ -107,15 +100,6 @@ public class ProductionController(IProductionService productionService) : Contro
         if (batches is null)
             return BadRequest("Plan does not exist");
         return Ok(batches);
-    }
-
-    [HttpGet("batch/{batchId:int}")]
-    public async Task<IActionResult> GetBatchById(int batchId)
-    {
-        var batch = await _productionService.QueryBatchByIdAsync(batchId);
-        if (batch is null)
-            return BadRequest("Production batch does not exist.");
-        return Ok(batch);
     }
 
     [HttpGet("batch/{batchId:int}/create")]
