@@ -9,10 +9,10 @@ public class InventoryService(AppDbContext context) : IInventoryService
 {
     // PRODUCTS
 
-    public async Task<Product?> GetProductByIdAsync(int productId)
+    public async Task<ProductResponse?> GetProductByIdAsync(int productId)
     {
         var product = await context.Products.FirstOrDefaultAsync(p => p.Id == productId);
-        return product;
+        return product is null ? null : new ProductResponse(product);
     }
 
     public async Task<int?> GetTotalProductInventoryCountAsync(int productId)
@@ -33,7 +33,7 @@ public class InventoryService(AppDbContext context) : IInventoryService
         return response;
     }
 
-    public async Task<Product?> CreateProductAsync(ProductRequest request)
+    public async Task<ProductResponse?> CreateProductAsync(ProductRequest request)
     {
         if (await context.Products.AnyAsync(p => p.ProductCode == request.ProductCode))
             return null;
@@ -50,10 +50,10 @@ public class InventoryService(AppDbContext context) : IInventoryService
         context.Products.Add(product);
         await context.SaveChangesAsync();
 
-        return product;
+        return new ProductResponse(product);
     }
 
-    public async Task<Product?> ModifyProductAsync(int productId, ProductRequest request)
+    public async Task<ProductResponse?> ModifyProductAsync(int productId, ProductRequest request)
     {
         var product = await context.Products.FirstOrDefaultAsync(p => p.Id == productId);
         if (product is null)
@@ -66,7 +66,7 @@ public class InventoryService(AppDbContext context) : IInventoryService
 
         await context.SaveChangesAsync();
 
-        return product;
+        return new ProductResponse(product);
     }
 
     public async Task<bool> DeleteProductAsync(int productId)
@@ -84,13 +84,13 @@ public class InventoryService(AppDbContext context) : IInventoryService
 
     // FINISHED GOODS INVENTORIES (note: this name sucks ass)
 
-    public async Task<QueryResponse<FinishedGoodsInventory>> QueryInventoriesAsync(QuerySpecification<FinishedGoodsInventory> spec)
+    public async Task<QueryResponse<FinishedGoodsInventoryResponse>> QueryInventoriesAsync(QuerySpecification<FinishedGoodsInventory> spec)
     {
-        var response = await QueryResponse<FinishedGoodsInventory>.CreateAsync(context.FinishedGoodsInventories, spec);
+        var response = await QueryResponse<FinishedGoodsInventoryResponse>.CreateAsync(context.FinishedGoodsInventories, spec, i => new FinishedGoodsInventoryResponse(i));
         return response;
     }
 
-    public async Task<FinishedGoodsInventory?> CreateGoodsInventory(GoodsInventoryCreateRequest request)
+    public async Task<FinishedGoodsInventoryResponse?> CreateGoodsInventory(GoodsInventoryRequest request)
     {
         if (!await context.Products.AnyAsync(p => p.Id == request.ProductId) ||
             !await context.ProductionBatches.AnyAsync(b => b.Id == request.ProductionBatchId))
@@ -108,10 +108,10 @@ public class InventoryService(AppDbContext context) : IInventoryService
         context.FinishedGoodsInventories.Add(goodInventory);
         await context.SaveChangesAsync();
 
-        return goodInventory;
+        return new FinishedGoodsInventoryResponse(goodInventory);
     }
 
-    public async Task<FinishedGoodsInventory?> ModifyGoodsInventoryAsync(int inventoryId, DateOnly preservationEndDate)
+    public async Task<FinishedGoodsInventoryResponse?> ModifyGoodsInventoryAsync(int inventoryId, DateOnly preservationEndDate)
     {
         var inventory = await context.FinishedGoodsInventories.FirstOrDefaultAsync(i => i.Id == inventoryId);
         if (inventory is null)
@@ -120,7 +120,7 @@ public class InventoryService(AppDbContext context) : IInventoryService
         inventory.PreservationEndDate = preservationEndDate;
         await context.SaveChangesAsync();
 
-        return inventory;
+        return new FinishedGoodsInventoryResponse(inventory);
     }
 
     public async Task<bool> DeleteGoodsInventoryAsync(int inventoryId)

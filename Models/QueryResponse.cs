@@ -27,7 +27,6 @@ public class QueryResponse<T>
     public int TotalCount { get; set; }
     public int TotalPages => (int)Math.Ceiling(TotalCount / (double)PageSize);
 
-    // Single method accepting specification
     public static async Task<QueryResponse<T>> CreateAsync(
         IQueryable<T> query,
         QuerySpecification<T> spec)

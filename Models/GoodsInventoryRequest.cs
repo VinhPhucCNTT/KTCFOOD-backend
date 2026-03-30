@@ -1,6 +1,6 @@
 namespace Backend.Models;
 
-public class GoodsInventoryCreateRequest
+public class GoodsInventoryRequest
 {
     public int ProductId { get; set; }
     public int ProductionBatchId { get; set; }
