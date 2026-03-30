@@ -30,33 +30,75 @@ public class ProductionController(IProductionService productionService) : Contro
     }
 
     [HttpGet("plan")]
-    public async Task<IActionResult> GetPlans([FromQuery] PagingRequest request)
+    public async Task<ActionResult<QueryResponse<ProdPlanResponse>>> QueryPlans(
+        int pageIndex = 1,
+        int pageSize = 10,
+        string? sortBy = null,
+        string? sortOrder = null,
+        int? productId = null,
+        int? plannedQuantity = null,
+        int? plannedQuantityMin = null,
+        int? plannedQuantityMax = null,
+        string? shift = null,
+        DateTime? startDate = null,
+        DateTime? startDateMin = null,
+        DateTime? startDateMax = null,
+        DateTime? endDate = null,
+        DateTime? endDateMin = null,
+        DateTime? endDateMax = null
+    )
     {
-        var list = await _productionService.GetPlansPaginatedAsync(request);
-        return Ok(list);
+        List<string> queryableProperties = ["Id", "ProductId", "Status", "PlannedQuantity", "Shift", "StartDate", "EndDate"];
+        if (sortBy is not null && !queryableProperties.Contains(sortBy))
+            sortBy = null;
+
+        var spec = new QuerySpecification<ProductionPlan>
+        {
+            PageIndex = pageIndex,
+            PageSize = pageSize,
+            SortBy = sortBy ?? queryableProperties[0],
+            SortOrder = sortOrder ?? "asc"
+        };
+
+        if (productId is not null)
+            spec.Filter = pl => pl.ProductId == productId;
+
+        if (plannedQuantity is not null)
+            spec.Filters.Add(pl => pl.PlannedQuantity == plannedQuantity);
+        else
+        {
+            if (plannedQuantityMin is not null)
+                spec.Filters.Add(pl => pl.PlannedQuantity >= plannedQuantityMin);
+            if (plannedQuantityMax is not null)
+                spec.Filters.Add(pl => pl.PlannedQuantity <= plannedQuantityMax);
+        }
+
+        if (!string.IsNullOrEmpty(shift))
+            spec.Filters.Add(pl => pl.Shift.Contains(shift, StringComparison.OrdinalIgnoreCase));
+
+        if (startDate is not null)
+            spec.Filters.Add(pl => pl.StartDate == startDate);
+        else
+        {
+            if (startDateMin is not null)
+                spec.Filters.Add(pl => pl.StartDate >= startDateMin);
+            if (startDateMax is not null)
+                spec.Filters.Add(pl => pl.StartDate <= startDateMax);
+        }
+
+        if (endDate is not null)
+            spec.Filters.Add(pl => pl.EndDate == endDate);
+        else
+        {
+            if (endDateMin is not null)
+                spec.Filters.Add(pl => pl.EndDate >= endDateMin);
+            if (endDateMax is not null)
+                spec.Filters.Add(pl => pl.EndDate <= endDateMax);
+        }
+
+        var results = await _productionService.QueryPlansAsync(spec);
+        return Ok(results);
     }
-
-    // NOTE: This should replaces the get request for "/plan" (i.e. the above function) if it hasn't been implemeted yet.
-    // [HttpGet("plan/query")]
-    // public async Task<ActionResult<QueryResponse<ProductionPlan>>> QueryPlans(
-    //     int pageIndex = 1,
-    //     int pageSize = 10,
-    //     string? sortBy = null,
-    //     string? sortOrder = null
-    // )
-    // {
-    //     List<string> queryableProperties = ["Id", "ProductCode", "ProductName", "Unit", "StandardPrice", "CreatedAt"];
-    //     if (sortBy is not null && !queryableProperties.Contains(sortBy))
-    //         sortBy = null;
-
-    //     var spec = new QuerySpecification<Product>
-    //     {
-    //         PageIndex = pageIndex,
-    //         PageSize = pageSize,
-    //         SortBy = sortBy ?? queryableProperties[0],
-    //         SortOrder = sortOrder ?? "asc"
-    //     };
-    // }
 
     [HttpGet("plan/{planId:int}")]
     public async Task<IActionResult> GetPlanById(int planId)
