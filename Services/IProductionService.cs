@@ -5,6 +5,7 @@ using Backend.Models;
 
 public interface IProductionService
 {
+    Task<ProductionPlan?> GetProductionPlanByIdAsync(int planId);
     Task<int?> GetPlansRemainingItemsAsync(int planId);
     Task<bool> IsProductionPlanFinishedAsync(int planId);
     Task<QueryResponse<ProductionPlanResponse>> QueryPlansAsync(QuerySpecification<ProductionPlan> spec);
@@ -13,6 +14,7 @@ public interface IProductionService
     Task<ProductionPlan?> UpdateProductionPlanAsync(int planId, ProductionPlanRequest request);
     Task<bool> DeleteProductionPlanAsync(int planId); // Can only delete when drafted
 
+    Task<ProductionBatch?> GetProductionBatchByIdAsync(int batchId);
     Task<List<ProductionBatch>?> GetProductionPlanBatchesAsync(int planId);
     Task<QueryResponse<ProductionBatchResponse>> QueryBatchesAsync(QuerySpecification<ProductionBatch> spec);
     Task<ProductionBatch?> CreateProductionBatchAsync(int planId, int plannedQuantity); // Sets status to Planned

@@ -9,6 +9,12 @@ public class InventoryService(AppDbContext context) : IInventoryService
 {
     // PRODUCTS
 
+    public async Task<Product?> GetProductByIdAsync(int productId)
+    {
+        var product = await context.Products.FirstOrDefaultAsync(p => p.Id == productId);
+        return product;
+    }
+
     public async Task<int?> GetTotalProductInventoryCountAsync(int productId)
     {
         var inventory = context.FinishedGoodsInventories.Where(i => i.ProductId == productId);

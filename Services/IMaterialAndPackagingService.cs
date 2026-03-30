@@ -11,6 +11,7 @@ public interface IMaterialAndPackagingService
     Task<QueryResponse<MaterialExport>> QueryMaterialExportsAsync(QuerySpecification<MaterialExport> spec);
     Task<List<MaterialExport>?> CreateMaterialExportsAsync(int batchId, int productId);
 
+    Task<Material?> GetMaterialByIdAsync(int materialId);
     Task<decimal?> GetMaterialAvailableQuantity(int materialId);
     Task<QueryResponse<MaterialResponse>> QueryMaterialsAsync(QuerySpecification<Material> spec);
     Task<MaterialResponse?> CreateMaterialAsync(MaterialRequest request);
@@ -23,6 +24,7 @@ public interface IMaterialAndPackagingService
     Task<QueryResponse<PackagingExport>> QueryPackagingMaterialExportsAsync(QuerySpecification<PackagingExport> spec);
     Task<List<PackagingExport>?> CreatePackagingExportsAsync(int batchId, int productId);
 
+    Task<PackagingMaterial?> GetPackagingMaterialByIdAsync(int packagingId);
     Task<int?> GetPackagingMaterialAvailableQuantity(int packagingId);
     Task<PackagingMaterial?> GetPackagingMaterialByUnitAsync(string unit);
     Task<QueryResponse<PackagingMaterialResponse>> QueryPackagingMaterialsAsync(QuerySpecification<PackagingMaterial> spec);

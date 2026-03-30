@@ -10,6 +10,12 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 {
     // PRODUCTION PLAN
 
+    public async Task<ProductionPlan?> GetProductionPlanByIdAsync(int planId)
+    {
+        var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
+        return plan;
+    }
+
     public async Task<int?> GetPlansRemainingItemsAsync(int planId)
     {
         var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
@@ -126,6 +132,12 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
     }
 
     // PRODUCTION BATCH
+
+    public async Task<ProductionBatch?> GetProductionBatchByIdAsync(int batchId)
+    {
+        var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
+        return batch;
+    }
 
     public async Task<List<ProductionBatch>?> GetProductionPlanBatchesAsync(int planId)
     {

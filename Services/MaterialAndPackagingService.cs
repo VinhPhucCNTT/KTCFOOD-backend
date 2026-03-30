@@ -128,6 +128,13 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
     //     return true;
     // }
 
+    // [MATERIALS]
+
+    public async Task<Material?> GetMaterialByIdAsync(int materialId)
+    {
+        var material = await context.Materials.FirstOrDefaultAsync(m => m.Id == materialId);
+        return material;
+    }
 
     public async Task<decimal?> GetMaterialAvailableQuantity(int materialId)
     {
@@ -295,6 +302,14 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         await context.SaveChangesAsync();
 
         return packagingExports;
+    }
+
+    // [PACKAGING MATERIAL]
+
+    public async Task<PackagingMaterial?> GetPackagingMaterialByIdAsync(int packagingId)
+    {
+        var packaging = await context.PackagingMaterials.FirstOrDefaultAsync(pm => pm.Id == packagingId);
+        return packaging;
     }
 
     public async Task<int?> GetPackagingMaterialAvailableQuantity(int packagingId)
