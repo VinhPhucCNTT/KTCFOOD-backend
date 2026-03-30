@@ -10,10 +10,10 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 {
     // PRODUCTION PLAN
 
-    public async Task<ProductionPlan?> GetProductionPlanByIdAsync(int planId)
+    public async Task<ProductionPlanResponse?> GetProductionPlanByIdAsync(int planId)
     {
         var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
-        return plan;
+        return plan is null ? null : new ProductionPlanResponse(plan);
     }
 
     public async Task<int?> GetPlansRemainingItemsAsync(int planId)
@@ -61,13 +61,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return response;
     }
 
-    public async Task<ProductionPlan?> QueryPlanByIdAsync(int planId)
-    {
-        var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
-        return plan;
-    }
-
-    public async Task<ProductionPlan> CreateProductionPlanAsync(ProductionPlanRequest request)
+    public async Task<ProductionPlanResponse> CreateProductionPlanAsync(ProductionPlanRequest request)
     {
         var plan = new ProductionPlan
         {
@@ -82,10 +76,10 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         context.ProductionPlans.Add(plan);
         await context.SaveChangesAsync();
 
-        return plan;
+        return new ProductionPlanResponse(plan);
     }
 
-    public async Task<ProductionPlan?> UpdateProductionPlanAsync(int planId, ProductionPlanRequest request)
+    public async Task<ProductionPlanResponse?> UpdateProductionPlanAsync(int planId, ProductionPlanRequest request)
     {
         var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
         if (plan is null || plan.Status != ProductionPlanStatus.Drafted)
@@ -99,7 +93,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
         await context.SaveChangesAsync();
 
-        return plan;
+        return new ProductionPlanResponse(plan);
     }
 
     public async Task<bool> DeleteProductionPlanAsync(int planId)
@@ -133,15 +127,15 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     // PRODUCTION BATCH
 
-    public async Task<ProductionBatch?> GetProductionBatchByIdAsync(int batchId)
+    public async Task<ProductionBatchResponse?> GetProductionBatchByIdAsync(int batchId)
     {
         var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
-        return batch;
+        return batch is null ? null : new ProductionBatchResponse(batch);
     }
 
-    public async Task<List<ProductionBatch>?> GetProductionPlanBatchesAsync(int planId)
+    public async Task<List<ProductionBatchResponse>?> GetProductionPlanBatchesAsync(int planId)
     {
-        var list = await context.ProductionBatches.Where(b => b.ProductionPlanId == planId).ToListAsync();
+        var list = await context.ProductionBatches.Where(b => b.ProductionPlanId == planId).Select(b => new ProductionBatchResponse(b)).ToListAsync();
         return list;
     }
 
@@ -151,7 +145,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return response;
     }
 
-    public async Task<ProductionBatch?> CreateProductionBatchAsync(int planId, int plannedQuantity)
+    public async Task<ProductionBatchResponse?> CreateProductionBatchAsync(int planId, int plannedQuantity)
     {
         var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
         if (plan is null || plan.Status == ProductionPlanStatus.Finished)
@@ -183,10 +177,10 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         plan.PlannedQuantity -= plannedQuantity;
         await context.SaveChangesAsync();
 
-        return batch;
+        return new ProductionBatchResponse(batch);
     }
 
-    public async Task<ProductionBatch?> UpdateProductionBatchAsync(int batchId, ProductionBatchRequest request)
+    public async Task<ProductionBatchResponse?> UpdateProductionBatchAsync(int batchId, ProductionBatchRequest request)
     {
         var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
         if (batch is null)
@@ -200,10 +194,10 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
         await context.SaveChangesAsync();
 
-        return batch;
+        return new ProductionBatchResponse(batch);
     }
 
-    public async Task<ProductionBatch?> StartProductionBatchAsync(int batchId)
+    public async Task<ProductionBatchResponse?> StartProductionBatchAsync(int batchId)
     {
         var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
         if (batch is null)
@@ -234,10 +228,10 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
         await context.SaveChangesAsync();
 
-        return batch;
+        return new ProductionBatchResponse(batch);
     }
 
-    public async Task<ProductionBatch?> CancelProductionBatchAsync(int batchId, string? cancelReason)
+    public async Task<ProductionBatchResponse?> CancelProductionBatchAsync(int batchId, string? cancelReason)
     {
         var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
         if (batch is null)
@@ -261,10 +255,10 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         batch.CancelReason = cancelReason;
         await context.SaveChangesAsync();
 
-        return batch;
+        return new ProductionBatchResponse(batch);
     }
 
-    public async Task<ProductionBatch?> CompleteProductionBatchAsync(int batchId, int? actualQuantity)
+    public async Task<ProductionBatchResponse?> CompleteProductionBatchAsync(int batchId, int? actualQuantity)
     {
         var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
         if (batch is null)
@@ -283,7 +277,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         // Attempts to complete the plan
         await CompleteProductionPlanAsync(batch.ProductionPlanId);
 
-        return batch;
+        return new ProductionBatchResponse(batch);
     }
 
     public async Task<bool> DeleteProductionBatchAsync(int batchId)
@@ -351,7 +345,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return response;
     }
 
-    public async Task<List<BOM>?> UpdateBOMsAsync(int productId, List<BOMRequest> requests)
+    public async Task<List<BOMResponse>?> UpdateBOMsAsync(int productId, List<BOMRequest> requests)
     {
         if (!await context.Products.AnyAsync(p => p.Id == productId))
             return null;
@@ -388,7 +382,9 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         context.BOMs.AddRange(boms);
         await context.SaveChangesAsync();
 
-        return boms;
+        var response = boms.Select(b => new BOMResponse(b)).ToList();
+
+        return response;
     }
 
     public async Task<List<MaterialImportRequest>> CreateMaterialImportRequests(int productId, int batchId)
@@ -440,16 +436,16 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     // PRODUCTION LABOR
 
-    public async Task<PaginatedList<ProductionLabor>?> GetLaborsAsync(int batchId, PagingRequest pageInfo)
+    public async Task<PaginatedList<ProductionLaborResponse>?> GetLaborsAsync(int batchId, PagingRequest pageInfo)
     {
         if (!await context.ProductionBatches.AnyAsync(b => b.Id == batchId))
             return null;
 
         var list = context.ProductionLabors.Where(l => l.ProductionBatchId == batchId);
-        return await PaginatedList<ProductionLabor>.CreateAsync(list, pageInfo);
+        return await PaginatedList<ProductionLabor>.CreateAsync(list, pageInfo, l => new ProductionLaborResponse(l));
     }
 
-    public async Task<List<ProductionLabor>?> UpdateLaborsAsync(int batchId, List<LaborRequest> requests)
+    public async Task<List<ProductionLaborResponse>?> UpdateLaborsAsync(int batchId, List<LaborRequest> requests)
     {
         if (!await context.ProductionBatches.AnyAsync(b => b.Id == batchId))
             return null;
@@ -476,6 +472,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         context.ProductionLabors.AddRange(labors);
         await context.SaveChangesAsync();
 
-        return labors;
+        var response = labors.Select(l => new ProductionLaborResponse(l)).ToList();
+
+        return response;
     }
 }
