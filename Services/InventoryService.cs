@@ -27,6 +27,12 @@ public class InventoryService(AppDbContext context) : IInventoryService
         return list;
     }
 
+    public async Task<QueryResponse<ProductResponse>> QueryProductsAsync(QuerySpecification<Product> spec)
+    {
+        var response = await QueryResponse<Product>.CreateAsync(context.Products, spec, p => new ProductResponse(p));
+        return response;
+    }
+
     public async Task<Product?> CreateProductAsync(ProductRequest request)
     {
         if (await context.Products.AnyAsync(p => p.ProductCode == request.ProductCode))
@@ -82,6 +88,12 @@ public class InventoryService(AppDbContext context) : IInventoryService
     {
         var list = await PaginatedList<FinishedGoodsInventory>.CreateAsync(context.FinishedGoodsInventories, pageInfo);
         return list;
+    }
+
+    public async Task<QueryResponse<FinishedGoodsInventory>> QueryInventoriesAsync(QuerySpecification<FinishedGoodsInventory> spec)
+    {
+        var response = await QueryResponse<FinishedGoodsInventory>.CreateAsync(context.FinishedGoodsInventories, spec);
+        return response;
     }
 
     public async Task<FinishedGoodsInventory?> CreateGoodsInventory(GoodsInventoryCreateRequest request)

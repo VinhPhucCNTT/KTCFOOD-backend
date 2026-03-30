@@ -121,7 +121,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
         return Ok(list);
     }
 
-    [HttpGet("packaging/{materialId:int}/quantity")]
+    [HttpGet("packaging/{packagingId:int}/quantity")]
     public async Task<IActionResult> GetPackagingAvailableQuantity(int packagingId)
     {
         var quantity = await _materialAndPackagingService.GetPackagingMaterialAvailableQuantity(packagingId);
@@ -146,7 +146,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
         return Ok(response);
     }
 
-    [HttpPost("packaging/{materialId:int}")]
+    [HttpPost("packaging/{packagingId:int}")]
     public async Task<IActionResult> UpdatePackaging(int packagingId, PackagingMaterialRequest request)
     {
         var response = await _materialAndPackagingService.UpdatePackagingMaterialAsync(packagingId, request);
@@ -155,7 +155,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
         return Ok(response);
     }
 
-    [HttpDelete("packaging/{materialId:int}")]
+    [HttpDelete("packaging/{packagingId:int}")]
     public async Task<IActionResult> DeletePackaging(int packagingId)
     {
         var response = await _materialAndPackagingService.RemovePackagingMaterialAsync(packagingId);

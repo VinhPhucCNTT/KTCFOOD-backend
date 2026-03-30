@@ -4,6 +4,7 @@ using Backend.Services;
 using Backend.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Backend.Entities;
 
 //[Authorize(Roles = "Production")]
 [Route("api/production")]
@@ -34,6 +35,28 @@ public class ProductionController(IProductionService productionService) : Contro
         var list = await _productionService.GetPlansPaginatedAsync(request);
         return Ok(list);
     }
+
+    // NOTE: This should replaces the get request for "/plan" (i.e. the above function) if it hasn't been implemeted yet.
+    // [HttpGet("plan/query")]
+    // public async Task<ActionResult<QueryResponse<ProductionPlan>>> QueryPlans(
+    //     int pageIndex = 1,
+    //     int pageSize = 10,
+    //     string? sortBy = null,
+    //     string? sortOrder = null
+    // )
+    // {
+    //     List<string> queryableProperties = ["Id", "ProductCode", "ProductName", "Unit", "StandardPrice", "CreatedAt"];
+    //     if (sortBy is not null && !queryableProperties.Contains(sortBy))
+    //         sortBy = null;
+
+    //     var spec = new QuerySpecification<Product>
+    //     {
+    //         PageIndex = pageIndex,
+    //         PageSize = pageSize,
+    //         SortBy = sortBy ?? queryableProperties[0],
+    //         SortOrder = sortOrder ?? "asc"
+    //     };
+    // }
 
     [HttpGet("plan/{planId:int}")]
     public async Task<IActionResult> GetPlanById(int planId)

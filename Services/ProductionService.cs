@@ -55,6 +55,12 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return list;
     }
 
+    public async Task<QueryResponse<ProdPlanResponse>> QueryPlansAsync(QuerySpecification<ProductionPlan> spec)
+    {
+        var response = await QueryResponse<ProductionPlan>.CreateAsync(context.ProductionPlans, spec, p => new ProdPlanResponse(p));
+        return response;
+    }
+
     public async Task<ProductionPlan?> QueryPlanByIdAsync(int planId)
     {
         var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
@@ -144,6 +150,12 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     }
 
+    public async Task<QueryResponse<ProductionBatch>> QueryBatchesAsync(QuerySpecification<ProductionBatch> spec)
+    {
+        var response = await QueryResponse<ProductionBatch>.CreateAsync(context.ProductionBatches, spec);
+        return response;
+    }
+
     public async Task<ProductionBatch?> CreateProductionBatchAsync(int planId, int plannedQuantity)
     {
         var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
@@ -202,6 +214,10 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         if (batch is null)
             return null;
         if (batch.Status != ProductionBatchStatus.Planned)
+            return null;
+
+        var temp = await IsBOMSatisfiedAsync(batch.ProductionPlanId);
+        if (temp is null || temp == false)
             return null;
 
         // Creates material exports (also subtracts BOM)
@@ -266,6 +282,9 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         batch.Status = ProductionBatchStatus.Finished;
         batch.ActualQuantity = actualQuantity ?? batch.PlannedQuantity;
         await context.SaveChangesAsync();
+
+        // Attempts to complete the plan
+        await CompleteProductionPlanAsync(batch.ProductionPlanId);
 
         return batch;
     }
@@ -336,6 +355,12 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
         var list = context.BOMs.Where(b => b.ProductId == productId);
         return await PaginatedList<BOM>.CreateAsync(list, pageInfo);
+    }
+
+    public async Task<QueryResponse<BOM>?> QueryBOMsAsync(QuerySpecification<BOM> spec)
+    {
+        var response = await QueryResponse<BOM>.CreateAsync(context.BOMs, spec);
+        return response;
     }
 
     public async Task<List<BOM>?> UpdateBOMsAsync(int productId, List<BOMRequest> requests)

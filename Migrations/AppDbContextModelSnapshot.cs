@@ -321,16 +321,13 @@ namespace Backend.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("CorrespondingUnit")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
                     b.Property<string>("PackageName")
                         .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<decimal>("StockQuantity")
-                        .HasColumnType("decimal(65,30)");
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasColumnType("longtext");
 
                     b.HasKey("Id");
 
