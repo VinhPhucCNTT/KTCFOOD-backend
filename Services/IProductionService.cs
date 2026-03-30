@@ -7,14 +7,14 @@ public interface IProductionService
 {
     Task<int?> GetPlansRemainingItemsAsync(int planId);
     Task<bool> IsProductionPlanFinishedAsync(int planId);
-    Task<QueryResponse<ProdPlanResponse>> QueryPlansAsync(QuerySpecification<ProductionPlan> spec);
+    Task<QueryResponse<ProductionPlanResponse>> QueryPlansAsync(QuerySpecification<ProductionPlan> spec);
     Task<ProductionPlan?> QueryPlanByIdAsync(int planId);
     Task<ProductionPlan> CreateProductionPlanAsync(ProductionPlanRequest request);
     Task<ProductionPlan?> UpdateProductionPlanAsync(int planId, ProductionPlanRequest request);
     Task<bool> DeleteProductionPlanAsync(int planId); // Can only delete when drafted
 
     Task<List<ProductionBatch>?> GetProductionPlanBatchesAsync(int planId);
-    Task<QueryResponse<ProductionBatch>> QueryBatchesAsync(QuerySpecification<ProductionBatch> spec);
+    Task<QueryResponse<ProductionBatchResponse>> QueryBatchesAsync(QuerySpecification<ProductionBatch> spec);
     Task<ProductionBatch?> CreateProductionBatchAsync(int planId, int plannedQuantity); // Sets status to Planned
     Task<ProductionBatch?> UpdateProductionBatchAsync(int batchId, ProductionBatchRequest request); // Fail if NOT in planned
     Task<ProductionBatch?> StartProductionBatchAsync(int batchId); // Sets status to InProgress
@@ -23,7 +23,7 @@ public interface IProductionService
     Task<bool> DeleteProductionBatchAsync(int batchId);
 
     Task<bool?> IsBOMSatisfiedAsync(int planId);
-    Task<QueryResponse<BOM>?> QueryBOMsAsync(QuerySpecification<BOM> spec);
+    Task<QueryResponse<BOMResponse>?> QueryBOMsAsync(QuerySpecification<BOM> spec);
     Task<List<BOM>?> UpdateBOMsAsync(int productId, List<BOMRequest> request);
     Task<List<MaterialImportRequest>> CreateMaterialImportRequests(int productId, int batchId);
     Task<List<PackagingImportRequest>> CreatePackagaingImportRequests(int productId, int batchId);

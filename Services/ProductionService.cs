@@ -49,9 +49,9 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return acc >= plan.PlannedQuantity;
     }
 
-    public async Task<QueryResponse<ProdPlanResponse>> QueryPlansAsync(QuerySpecification<ProductionPlan> spec)
+    public async Task<QueryResponse<ProductionPlanResponse>> QueryPlansAsync(QuerySpecification<ProductionPlan> spec)
     {
-        var response = await QueryResponse<ProductionPlan>.CreateAsync(context.ProductionPlans, spec, p => new ProdPlanResponse(p));
+        var response = await QueryResponse<ProductionPlan>.CreateAsync(context.ProductionPlans, spec, p => new ProductionPlanResponse(p));
         return response;
     }
 
@@ -133,9 +133,9 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return list;
     }
 
-    public async Task<QueryResponse<ProductionBatch>> QueryBatchesAsync(QuerySpecification<ProductionBatch> spec)
+    public async Task<QueryResponse<ProductionBatchResponse>> QueryBatchesAsync(QuerySpecification<ProductionBatch> spec)
     {
-        var response = await QueryResponse<ProductionBatch>.CreateAsync(context.ProductionBatches, spec);
+        var response = await QueryResponse<ProductionBatchResponse>.CreateAsync(context.ProductionBatches, spec, b => new ProductionBatchResponse(b));
         return response;
     }
 
@@ -333,9 +333,9 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return true;
     }
 
-    public async Task<QueryResponse<BOM>?> QueryBOMsAsync(QuerySpecification<BOM> spec)
+    public async Task<QueryResponse<BOMResponse>?> QueryBOMsAsync(QuerySpecification<BOM> spec) // NOTE: Controller enforces productId filter
     {
-        var response = await QueryResponse<BOM>.CreateAsync(context.BOMs, spec);
+        var response = await QueryResponse<BOMResponse>.CreateAsync(context.BOMs, spec, b => new BOMResponse(b));
         return response;
     }
 

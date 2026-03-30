@@ -2,7 +2,7 @@ using Backend.Entities;
 
 namespace Backend.Models;
 
-public class ProdPlanResponse(ProductionPlan plan)
+public class ProductionPlanResponse(ProductionPlan plan)
 {
     public int Id { get; set; } = plan.Id;
     public int ProductId { get; set; } = plan.ProductId;

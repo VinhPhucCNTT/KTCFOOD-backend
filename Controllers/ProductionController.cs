@@ -30,11 +30,13 @@ public class ProductionController(IProductionService productionService) : Contro
     }
 
     [HttpGet("plan")]
-    public async Task<ActionResult<QueryResponse<ProdPlanResponse>>> QueryPlans(
+    public async Task<ActionResult<QueryResponse<ProductionPlanResponse>>> QueryPlans(
         int pageIndex = 1,
         int pageSize = 10,
+        bool ignoreCase = true,
         string? sortBy = null,
         string? sortOrder = null,
+        int? planId = null,
         int? productId = null,
         int? plannedQuantity = null,
         int? plannedQuantityMin = null,
@@ -48,10 +50,13 @@ public class ProductionController(IProductionService productionService) : Contro
         DateTime? endDateMax = null
     )
     {
-        List<string> queryableProperties = ["Id", "ProductId", "Status", "PlannedQuantity", "Shift", "StartDate", "EndDate"];
+        List<string> queryableProperties =
+            ["Id", "ProductId", "Status", "PlannedQuantity",
+            "Shift", "StartDate", "EndDate"];
         if (sortBy is not null && !queryableProperties.Contains(sortBy))
             sortBy = null;
 
+        var stringComparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         var spec = new QuerySpecification<ProductionPlan>
         {
             PageIndex = pageIndex,
@@ -60,8 +65,11 @@ public class ProductionController(IProductionService productionService) : Contro
             SortOrder = sortOrder ?? "asc"
         };
 
+        if (planId is not null)
+            spec.Filter = pl => pl.Id == planId;
+
         if (productId is not null)
-            spec.Filter = pl => pl.ProductId == productId;
+            spec.Filters.Add(pl => pl.ProductId == productId);
 
         if (plannedQuantity is not null)
             spec.Filters.Add(pl => pl.PlannedQuantity == plannedQuantity);
@@ -74,7 +82,7 @@ public class ProductionController(IProductionService productionService) : Contro
         }
 
         if (!string.IsNullOrEmpty(shift))
-            spec.Filters.Add(pl => pl.Shift.Contains(shift, StringComparison.OrdinalIgnoreCase));
+            spec.Filters.Add(pl => pl.Shift.Contains(shift, stringComparison));
 
         if (startDate is not null)
             spec.Filters.Add(pl => pl.StartDate == startDate);
@@ -144,7 +152,125 @@ public class ProductionController(IProductionService productionService) : Contro
         return Ok(batches);
     }
 
-    [HttpGet("batch/{batchId:int}/create")]
+    [HttpGet("batch")]
+    public async Task<ActionResult<QueryResponse<ProductionBatchResponse>>> QueryBatches(
+        int pageIndex = 1,
+        int pageSize = 10,
+        bool ignoreCase = true,
+        string? sortBy = null,
+        string? sortOrder = null,
+        int? batchId = null,
+        int? productId = null,
+        int? planId = null,
+        ProductionBatchStatus? status = null,
+        string? cancelReason = null,
+        string? shift = null,
+        int? plannedQuantity = null,
+        int? plannedQuantityMin = null,
+        int? plannedQuantityMax = null,
+        int? actualQuantity = null,
+        int? actualQuantityMin = null,
+        int? actualQuantityMax = null,
+        DateOnly? productionDate = null,
+        DateOnly? productionDateMin = null,
+        DateOnly? productionDateMax = null,
+        DateTime? createdAt = null,
+        DateTime? createdAtMin = null,
+        DateTime? createdAtMax = null,
+        DateTime? canceledAt = null,
+        DateTime? canceledAtMin = null,
+        DateTime? canceledAtMax = null)
+    {
+        List<string> queryableProperties =
+            ["Id", "ProductId", "ProducitonDate", "ProductionPlanId",
+            "Shift", "PlannedQuantity", "ActualQuantity", "CreatedAt",
+            "Status", "CanceledAt", "CancelReason"];
+        if (sortBy is not null && !queryableProperties.Contains(sortBy))
+            sortBy = null;
+
+        var stringComparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var spec = new QuerySpecification<ProductionBatch>
+        {
+            PageIndex = pageIndex,
+            PageSize = pageSize,
+            SortBy = sortBy ?? queryableProperties[0],
+            SortOrder = sortOrder ?? "asc"
+        };
+
+
+        if (batchId is not null)
+            spec.Filter = b => b.Id == batchId;
+
+        if (productId is not null)
+            spec.Filters.Add(b => b.ProductId == productId);
+
+        if (planId is not null)
+            spec.Filters.Add(b => b.ProductionPlanId == planId);
+
+        if (status is not null)
+            spec.Filters.Add(b => b.Status == status);
+
+        if (!string.IsNullOrEmpty(cancelReason))
+            spec.Filters.Add(b => b.CancelReason != null && b.CancelReason.Contains(cancelReason, stringComparison));
+
+        if (!string.IsNullOrEmpty(shift))
+            spec.Filters.Add(b => b.Shift.Contains(shift, stringComparison));
+
+        if (plannedQuantity is not null)
+            spec.Filters.Add(b => b.PlannedQuantity == plannedQuantity);
+        else
+        {
+            if (plannedQuantityMin is not null)
+                spec.Filters.Add(b => b.PlannedQuantity >= plannedQuantityMin);
+            if (plannedQuantityMax is not null)
+                spec.Filters.Add(b => b.PlannedQuantity <= plannedQuantityMax);
+        }
+
+        if (actualQuantity is not null)
+            spec.Filters.Add(b => b.ActualQuantity == actualQuantity);
+        else
+        {
+            if (actualQuantityMin is not null)
+                spec.Filters.Add(b => b.ActualQuantity >= actualQuantityMin);
+            if (actualQuantityMax is not null)
+                spec.Filters.Add(b => b.ActualQuantity <= actualQuantityMax);
+        }
+
+        if (productionDate is not null)
+            spec.Filters.Add(b => b.ProductionDate == productionDate);
+        else
+        {
+            if (productionDateMin is not null)
+                spec.Filters.Add(b => b.ProductionDate >= productionDateMin);
+            if (productionDateMax is not null)
+                spec.Filters.Add(b => b.ProductionDate <= productionDateMax);
+        }
+
+        if (createdAt is not null)
+            spec.Filters.Add(b => b.CreatedAt == createdAt);
+        else
+        {
+            if (createdAtMin is not null)
+                spec.Filters.Add(b => b.CreatedAt >= createdAtMin);
+            if (createdAtMax is not null)
+                spec.Filters.Add(b => b.CreatedAt <= createdAtMax);
+        }
+
+        if (canceledAt is not null)
+            spec.Filters.Add(b => b.CanceledAt == canceledAt);
+        else
+        {
+            if (canceledAtMin is not null)
+                spec.Filters.Add(b => b.CanceledAt >= canceledAtMin);
+            if (canceledAtMax is not null)
+                spec.Filters.Add(b => b.CanceledAt <= canceledAtMax);
+        }
+
+        var results = await _productionService.QueryBatchesAsync(spec);
+        return Ok(results);
+    }
+
+    [HttpPut("batch/{batchId:int}")]
     public async Task<IActionResult> CreateBatch(int batchId, [FromQuery] int plannedQuantity)
     {
         var batch = await _productionService.CreateProductionBatchAsync(batchId, plannedQuantity);
@@ -162,7 +288,7 @@ public class ProductionController(IProductionService productionService) : Contro
         return Ok(batch);
     }
 
-    [HttpGet("batch/{batchId:int}/start")]
+    [HttpPost("batch/{batchId:int}/start")]
     public async Task<IActionResult> StartBatch(int batchId)
     {
         var batch = await _productionService.StartProductionBatchAsync(batchId);
@@ -171,7 +297,7 @@ public class ProductionController(IProductionService productionService) : Contro
         return Ok(batch);
     }
 
-    [HttpGet("batch/{batchId:int}/cancel")]
+    [HttpPost("batch/{batchId:int}/cancel")]
     public async Task<IActionResult> CancelBatch(int batchId, [FromQuery] string? cancelReason)
     {
         var batch = await _productionService.CancelProductionBatchAsync(batchId, cancelReason);
@@ -180,7 +306,7 @@ public class ProductionController(IProductionService productionService) : Contro
         return Ok(batch);
     }
 
-    [HttpGet("batch/{batchId:int}/complete")]
+    [HttpPost("batch/{batchId:int}/complete")]
     public async Task<IActionResult> CompleteBatch(int batchId, [FromQuery] int? actualQuantity)
     {
         var batch = await _productionService.CompleteProductionBatchAsync(batchId, actualQuantity);
@@ -209,13 +335,62 @@ public class ProductionController(IProductionService productionService) : Contro
         return Ok(response);
     }
 
-    [HttpGet("bom/{productId:int}")]
-    public async Task<IActionResult> GetBOMs(int productId, [FromQuery] PagingRequest pageInfo)
+    [HttpGet("bom")]
+    public async Task<ActionResult<QueryResponse<BOMResponse>>> QueryBOMs(
+        int pageIndex = 1,
+        int pageSize = 10,
+        string? sortBy = null,
+        string? sortOrder = null,
+        int? bomId = null,
+        int? productId = null,
+        bool? isMaterial = null,
+        int? materialId = null,
+        int? packagingMaterialId = null,
+        decimal? quantity = null,
+        decimal? quantityMin = null,
+        decimal? quantityMax = null)
     {
-        var boms = await _productionService.GetBOMsAsync(productId, pageInfo);
-        if (boms is null)
-            return BadRequest("Product does not exist.");
-        return Ok(boms);
+        List<string> queryableProperties =
+            ["Id", "ProductId", "IsMaterial", "MaterialId",
+            "PackagingMaterialId", "QuantityPerUnit"];
+        if (sortBy is not null && !queryableProperties.Contains(sortBy))
+            sortBy = null;
+
+        var spec = new QuerySpecification<BOM>
+        {
+            PageIndex = pageIndex,
+            PageSize = pageSize,
+            SortBy = sortBy ?? queryableProperties[0],
+            SortOrder = sortOrder ?? "asc"
+        };
+
+        if (bomId is not null)
+            spec.Filter = b => b.Id == bomId;
+
+        if (productId is not null)
+            spec.Filters.Add(b => b.ProductId == productId);
+
+        if (isMaterial is not null)
+            spec.Filters.Add(b => b.IsMaterial == isMaterial);
+
+        if (materialId is not null && (isMaterial is null || isMaterial == true))
+            spec.Filters.Add(b => b.MaterialId == materialId);
+
+        if (packagingMaterialId is not null && (isMaterial is null || isMaterial == false))
+            spec.Filters.Add(b => b.PackagingMaterialId == packagingMaterialId);
+
+        if (quantity is not null)
+            spec.Filters.Add(b => b.QuantityPerUnit == quantity);
+        else
+        {
+            if (quantityMin is not null)
+                spec.Filters.Add(b => b.QuantityPerUnit >= quantityMin);
+            if (quantityMax is not null)
+                spec.Filters.Add(b => b.QuantityPerUnit <= quantityMax);
+        }
+
+        var results = await _productionService.QueryBOMsAsync(spec);
+        return Ok(results);
     }
 
     [HttpPost("bom/{productId:int}")]
