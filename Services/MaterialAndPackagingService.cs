@@ -7,13 +7,13 @@ using Microsoft.EntityFrameworkCore;
 
 public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPackagingService
 {
-    public async Task<QueryResponse<MaterialImport>> QueryMaterialImportsAsync(QuerySpecification<MaterialImport> spec)
+    public async Task<QueryResponse<MaterialImportResponse>> QueryMaterialImportsAsync(QuerySpecification<MaterialImport> spec)
     {
-        var response = await QueryResponse<MaterialImport>.CreateAsync(context.MaterialImports, spec);
+        var response = await QueryResponse<MaterialImportResponse>.CreateAsync(context.MaterialImports, spec, mi => new MaterialImportResponse(mi));
         return response;
     }
 
-    public async Task<List<MaterialImport>?> CreateMaterialImportsAsync(List<MaterialImportRequest> request, MaterialImportReason importReason, int? originId)
+    public async Task<List<MaterialImportResponse>?> CreateMaterialImportsAsync(List<MaterialImportRequest> request, MaterialImportReason importReason, int? originId)
     {
         if (importReason != MaterialImportReason.InventoryAdjustment)
         {
@@ -66,7 +66,9 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         context.MaterialImports.AddRange(matImports);
         await context.SaveChangesAsync();
 
-        return matImports;
+        var response = matImports.Select(mi => new MaterialImportResponse(mi)).ToList();
+
+        return response;
     }
 
     // public async Task<bool?> INTERNAL_RemoveMaterialImportAsync(int matImportId)
@@ -81,13 +83,13 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
     // }
 
 
-    public async Task<QueryResponse<MaterialExport>> QueryMaterialExportsAsync(QuerySpecification<MaterialExport> spec)
+    public async Task<QueryResponse<MaterialExportResponse>> QueryMaterialExportsAsync(QuerySpecification<MaterialExport> spec)
     {
-        var response = await QueryResponse<MaterialExport>.CreateAsync(context.MaterialExports, spec);
+        var response = await QueryResponse<MaterialExportResponse>.CreateAsync(context.MaterialExports, spec, me => new MaterialExportResponse(me));
         return response;
     }
 
-    public async Task<List<MaterialExport>?> CreateMaterialExportsAsync(int batchId, int productId)
+    public async Task<List<MaterialExportResponse>?> CreateMaterialExportsAsync(int batchId, int productId)
     {
         var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
         if (batch is null || !await context.Products.AnyAsync(p => p.Id == productId))
@@ -114,7 +116,9 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         context.MaterialExports.AddRange(materialExports);
         await context.SaveChangesAsync();
 
-        return materialExports;
+        var response = materialExports.Select(me => new MaterialExportResponse(me)).ToList();
+
+        return response;
     }
 
     // public async Task<bool?> INTERNAL_RemoveMaterialExportAsync(int matExportId)
@@ -130,10 +134,10 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
 
     // [MATERIALS]
 
-    public async Task<Material?> GetMaterialByIdAsync(int materialId)
+    public async Task<MaterialResponse?> GetMaterialByIdAsync(int materialId)
     {
         var material = await context.Materials.FirstOrDefaultAsync(m => m.Id == materialId);
-        return material;
+        return material is null ? null : new MaterialResponse(material);
     }
 
     public async Task<decimal?> GetMaterialAvailableQuantity(int materialId)
@@ -208,13 +212,13 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         return true;
     }
 
-    public async Task<QueryResponse<PackagingImport>> QueryPackagingMaterialImportsAsync(QuerySpecification<PackagingImport> spec)
+    public async Task<QueryResponse<PackagingImportResponse>> QueryPackagingMaterialImportsAsync(QuerySpecification<PackagingImport> spec)
     {
-        var response = await QueryResponse<PackagingImport>.CreateAsync(context.PackagingImports, spec);
+        var response = await QueryResponse<PackagingImportResponse>.CreateAsync(context.PackagingImports, spec, pi => new PackagingImportResponse(pi));
         return response;
     }
 
-    public async Task<List<PackagingImport>?> CreatePackagingImportsAsync(List<PackagingImportRequest> request, PackagingImportReason importReason, int? originId)
+    public async Task<List<PackagingImportResponse>?> CreatePackagingImportsAsync(List<PackagingImportRequest> request, PackagingImportReason importReason, int? originId)
     {
         if (importReason != PackagingImportReason.InventoryAdjustment)
         {
@@ -265,16 +269,18 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         context.PackagingImports.AddRange(pacImports);
         await context.SaveChangesAsync();
 
-        return pacImports;
-    }
+        var response = pacImports.Select(pi => new PackagingImportResponse(pi)).ToList();
 
-    public async Task<QueryResponse<PackagingExport>> QueryPackagingMaterialExportsAsync(QuerySpecification<PackagingExport> spec)
-    {
-        var response = await QueryResponse<PackagingExport>.CreateAsync(context.PackagingExports, spec);
         return response;
     }
 
-    public async Task<List<PackagingExport>?> CreatePackagingExportsAsync(int batchId, int productId)
+    public async Task<QueryResponse<PackagingExportResponse>> QueryPackagingMaterialExportsAsync(QuerySpecification<PackagingExport> spec)
+    {
+        var response = await QueryResponse<PackagingExportResponse>.CreateAsync(context.PackagingExports, spec, pe => new PackagingExportResponse(pe));
+        return response;
+    }
+
+    public async Task<List<PackagingExportResponse>?> CreatePackagingExportsAsync(int batchId, int productId)
     {
         var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
         if (batch is null || !await context.Products.AnyAsync(p => p.Id == productId))
@@ -301,15 +307,17 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         context.PackagingExports.AddRange(packagingExports);
         await context.SaveChangesAsync();
 
-        return packagingExports;
+        var response = packagingExports.Select(pe => new PackagingExportResponse(pe)).ToList();
+
+        return response;
     }
 
     // [PACKAGING MATERIAL]
 
-    public async Task<PackagingMaterial?> GetPackagingMaterialByIdAsync(int packagingId)
+    public async Task<PackagingMaterialResponse?> GetPackagingMaterialByIdAsync(int packagingId)
     {
         var packaging = await context.PackagingMaterials.FirstOrDefaultAsync(pm => pm.Id == packagingId);
-        return packaging;
+        return packaging is null ? null : new PackagingMaterialResponse(packaging);
     }
 
     public async Task<int?> GetPackagingMaterialAvailableQuantity(int packagingId)
@@ -331,20 +339,13 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         return importQuantities - exportQuantities;
     }
 
-    public async Task<PackagingMaterial?> GetPackagingMaterialByUnitAsync(string unit)
-    {
-        unit = unit.ToLower();
-        var packagingMaterial = await context.PackagingMaterials.FirstOrDefaultAsync(pm => pm.Unit.ToLower() == unit);
-        return packagingMaterial;
-    }
-
     public async Task<QueryResponse<PackagingMaterialResponse>> QueryPackagingMaterialsAsync(QuerySpecification<PackagingMaterial> spec)
     {
-        var response = await QueryResponse<PackagingMaterial>.CreateAsync(context.PackagingMaterials, spec, pm => new PackagingMaterialResponse(pm));
+        var response = await QueryResponse<PackagingMaterialResponse>.CreateAsync(context.PackagingMaterials, spec, pm => new PackagingMaterialResponse(pm));
         return response;
     }
 
-    public async Task<PackagingMaterial> CreatePackagingMaterialAsync(PackagingMaterialRequest request)
+    public async Task<PackagingMaterialResponse> CreatePackagingMaterialAsync(PackagingMaterialRequest request)
     {
         var packagingMaterial = new PackagingMaterial
         {
@@ -354,10 +355,10 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         context.PackagingMaterials.Add(packagingMaterial);
         await context.SaveChangesAsync();
 
-        return packagingMaterial;
+        return new PackagingMaterialResponse(packagingMaterial);
     }
 
-    public async Task<PackagingMaterial?> UpdatePackagingMaterialAsync(int packMatId, PackagingMaterialRequest request)
+    public async Task<PackagingMaterialResponse?> UpdatePackagingMaterialAsync(int packMatId, PackagingMaterialRequest request)
     {
         var packagingMaterial = await context.PackagingMaterials.FirstOrDefaultAsync(pm => pm.Id == packMatId);
         if (packagingMaterial is null)
@@ -367,7 +368,7 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         packagingMaterial.Unit = request.Unit;
         await context.SaveChangesAsync();
 
-        return packagingMaterial;
+        return new PackagingMaterialResponse(packagingMaterial);
     }
 
     public async Task<bool> RemovePackagingMaterialAsync(int packMatId)
