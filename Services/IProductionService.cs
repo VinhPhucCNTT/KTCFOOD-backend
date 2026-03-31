@@ -23,6 +23,7 @@ public interface IProductionService
     Task<ProductionBatchResponse?> CompleteProductionBatchAsync(int batchId, int? actualQuantity); // Sets status to Completed
     Task<bool> DeleteProductionBatchAsync(int batchId);
 
+    Task<BOMResponse?> GetBOMByIdAsync(int bomId);
     Task<bool?> IsBOMSatisfiedAsync(int planId);
     Task<QueryResponse<BOMResponse>?> QueryBOMsAsync(QuerySpecification<BOM> spec);
     Task<List<BOMResponse>?> UpdateBOMsAsync(int productId, List<BOMRequest> request);

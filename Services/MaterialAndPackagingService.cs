@@ -7,6 +7,15 @@ using Microsoft.EntityFrameworkCore;
 
 public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPackagingService
 {
+
+    // [MATERIAL IMPORT]
+
+    public async Task<MaterialImportResponse?> GetMaterialImportByIdAsync(int importId)
+    {
+        var import = await context.MaterialImports.FirstOrDefaultAsync(mi => mi.Id == importId);
+        return import is null ? null : new MaterialImportResponse(import);
+    }
+
     public async Task<QueryResponse<MaterialImportResponse>> QueryMaterialImportsAsync(QuerySpecification<MaterialImport> spec)
     {
         var response = await QueryResponse<MaterialImportResponse>.CreateAsync(context.MaterialImports, spec, mi => new MaterialImportResponse(mi));
@@ -82,6 +91,13 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
     //     return true;
     // }
 
+    // [MATERIAL EXPORT]
+
+    public async Task<MaterialExportResponse?> GetMaterialExportByIdAsync(int exportId)
+    {
+        var export = await context.MaterialExports.FirstOrDefaultAsync(me => me.Id == exportId);
+        return export is null ? null : new MaterialExportResponse(export);
+    }
 
     public async Task<QueryResponse<MaterialExportResponse>> QueryMaterialExportsAsync(QuerySpecification<MaterialExport> spec)
     {
@@ -176,7 +192,6 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             Unit = request.Unit,
             Type = request.Type,
             Note = request.Note,
-            AvgPrice = request.AvgPrice
         };
         context.Materials.Add(material);
         await context.SaveChangesAsync();
@@ -194,7 +209,6 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         material.Unit = request.Unit;
         material.Type = request.Type;
         material.Note = request.Note;
-        material.AvgPrice = request.AvgPrice;
 
         await context.SaveChangesAsync();
         return new MaterialResponse(material);
@@ -210,6 +224,14 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         await context.SaveChangesAsync();
 
         return true;
+    }
+
+    // [PACKAGING IMPORT]
+
+    public async Task<PackagingImportResponse?> GetPackagingImportByIdAsync(int importId)
+    {
+        var import = await context.PackagingImports.FirstOrDefaultAsync(pi => pi.Id == importId);
+        return import is null ? null : new PackagingImportResponse(import);
     }
 
     public async Task<QueryResponse<PackagingImportResponse>> QueryPackagingMaterialImportsAsync(QuerySpecification<PackagingImport> spec)
@@ -272,6 +294,14 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         var response = pacImports.Select(pi => new PackagingImportResponse(pi)).ToList();
 
         return response;
+    }
+
+    // [PACKAGING EXPORT]
+
+    public async Task<PackagingImportResponse?> GetPackagingExportByIdAsync(int importId)
+    {
+        var import = await context.PackagingImports.FirstOrDefaultAsync(pi => pi.Id == importId);
+        return import is null ? null : new PackagingImportResponse(import);
     }
 
     public async Task<QueryResponse<PackagingExportResponse>> QueryPackagingMaterialExportsAsync(QuerySpecification<PackagingExport> spec)

@@ -4,6 +4,7 @@ using Backend.Services;
 using Backend.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Backend.Entities;
 
 //[Authorize(Roles = "Inventory")]
 [Route("api/inventory")]
@@ -21,11 +22,77 @@ public class InventoryController(IInventoryService inventoryService) : Controlle
         return Ok(count);
     }
 
-    [HttpGet("product")]
-    public async Task<IActionResult> GetProductsPaginated([FromQuery] PagingRequest pageInfo)
+    [HttpGet("product/{productId:int}")]
+    public async Task<IActionResult> GetProductById(int productId)
     {
-        var list = await _inventoryService.GetProductsPaginatedAsync(pageInfo);
-        return Ok(list);
+        var product = await _inventoryService.GetProductByIdAsync(productId);
+        if (product is null)
+            return BadRequest("Product does not exist.");
+        return Ok(product);
+    }
+
+    [HttpGet("product")]
+    public async Task<ActionResult<QueryResponse<ProductResponse>>> QueryProducts(
+        int pageIndex = 1,
+        int pageSize = 10,
+        bool ignoreCase = true,
+        string? sortBy = null,
+        string? sortOrder = null,
+        string? productCode = null,
+        string? productName = null,
+        string? unit = null,
+        decimal? standardPrice = null,
+        decimal? standardPriceMin = null,
+        decimal? standardPriceMax = null,
+        DateTime? createdAt = null,
+        DateTime? createdAtMin = null,
+        DateTime? createdAtMax = null)
+    {
+        List<string> sortable =
+            ["Id", "ProductCode", "ProductName", "Unit", "StandardPrice", "CreatedAt"];
+        if (sortBy is not null && !sortable.Contains(sortBy))
+            sortBy = null;
+
+        var stringComparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var spec = new QuerySpecification<Product>
+        {
+            PageIndex = pageIndex,
+            PageSize = pageSize,
+            SortBy = sortBy ?? sortable[0],
+            SortOrder = sortOrder ?? "asc"
+        };
+
+        if (!string.IsNullOrEmpty(productCode))
+            spec.Filters.Add(p => p.ProductCode.Contains(productCode, stringComparison));
+
+        if (!string.IsNullOrEmpty(productName))
+            spec.Filters.Add(p => p.ProductName.Contains(productName, stringComparison));
+
+        if (!string.IsNullOrEmpty(unit))
+            spec.Filters.Add(p => p.Unit.Contains(unit, stringComparison));
+
+        if (standardPrice is not null)
+            spec.Filters.Add(p => p.StandardPrice == standardPrice);
+        else
+        {
+            if (standardPriceMin is not null)
+                spec.Filters.Add(p => p.StandardPrice >= standardPriceMin);
+            if (standardPriceMax is not null)
+                spec.Filters.Add(p => p.StandardPrice <= standardPriceMax);
+        }
+
+        if (createdAt is not null)
+            spec.Filters.Add(p => p.CreatedAt == createdAt);
+        else
+        {
+            if (createdAtMin is not null)
+                spec.Filters.Add(p => p.CreatedAt >= createdAtMin);
+            if (createdAtMax is not null)
+                spec.Filters.Add(p => p.CreatedAt <= createdAtMax);
+        }
+
+        var results = await _inventoryService.QueryProductsAsync(spec);
+        return Ok(results);
     }
 
     [HttpPut("product")]
@@ -55,11 +122,86 @@ public class InventoryController(IInventoryService inventoryService) : Controlle
         return Ok();
     }
 
-    [HttpGet]
-    public async Task<IActionResult> GetInventoryPaginated([FromQuery] PagingRequest pageInfo)
+    [HttpGet("{inventoryId:int}")]
+    public async Task<IActionResult> GetInventoryById(int inventoryId)
     {
-        var list = await _inventoryService.GetInventoryPaginatedAsync(pageInfo);
-        return Ok(list);
+        var inventory = await _inventoryService.GetInventoryByIdAsync(inventoryId);
+        if (inventory is null)
+            return BadRequest("Inventory does not exist");
+        return Ok(inventory);
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<QueryResponse<FinishedGoodsInventoryResponse>>> QueryInventories(
+        int pageIndex = 1,
+        int pageSize = 10,
+        bool ignoreCase = true,
+        string? sortBy = null,
+        string? sortOrder = null,
+        int? productId = null,
+        int? productionBatchId = null,
+        int? quantity = null,
+        int? quantityMin = null,
+        int? quantityMax = null,
+        DateOnly? productionDate = null,
+        DateOnly? productionDateMin = null,
+        DateOnly? productionDateMax = null,
+        DateOnly? preservationEndDate = null,
+        DateOnly? preservationEndDateMin = null,
+        DateOnly? preservationEndDateMax = null)
+    {
+        List<string> sortable =
+            ["Id", "ProductId", "ProductionBatchId", "Quantity", "ProductionDate", "PreservationEndDate"];
+        if (sortBy is not null && !sortable.Contains(sortBy))
+            sortBy = null;
+
+        var stringComparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var spec = new QuerySpecification<FinishedGoodsInventory>
+        {
+            PageIndex = pageIndex,
+            PageSize = pageSize,
+            SortBy = sortBy ?? sortable[0],
+            SortOrder = sortOrder ?? "asc"
+        };
+
+        if (productId is not null)
+            spec.Filters.Add(i => i.ProductId == productId);
+
+        if (productionBatchId is not null)
+            spec.Filters.Add(i => i.ProductionBatchId == productionBatchId);
+
+        if (quantity is not null)
+            spec.Filters.Add(i => i.Quantity == quantity);
+        else
+        {
+            if (quantityMin is not null)
+                spec.Filters.Add(i => i.Quantity >= quantityMin);
+            if (quantityMax is not null)
+                spec.Filters.Add(i => i.Quantity <= quantityMax);
+        }
+
+        if (productionDate is not null)
+            spec.Filters.Add(i => i.ProductionDate == productionDate);
+        else
+        {
+            if (productionDateMin is not null)
+                spec.Filters.Add(i => i.ProductionDate >= productionDateMin);
+            if (productionDateMax is not null)
+                spec.Filters.Add(i => i.ProductionDate <= productionDateMax);
+        }
+
+        if (preservationEndDate is not null)
+            spec.Filters.Add(i => i.PreservationEndDate == preservationEndDate);
+        else
+        {
+            if (preservationEndDateMin is not null)
+                spec.Filters.Add(i => i.PreservationEndDate >= preservationEndDateMin);
+            if (preservationEndDateMax is not null)
+                spec.Filters.Add(i => i.PreservationEndDate <= preservationEndDateMax);
+        }
+
+        var results = await _inventoryService.QueryInventoriesAsync(spec);
+        return Ok(results);
     }
 
     [HttpPost("{inventoryId:int}")]

@@ -36,7 +36,6 @@ public class ProductionController(IProductionService productionService) : Contro
         bool ignoreCase = true,
         string? sortBy = null,
         string? sortOrder = null,
-        int? planId = null,
         int? productId = null,
         int? plannedQuantity = null,
         int? plannedQuantityMin = null,
@@ -50,10 +49,10 @@ public class ProductionController(IProductionService productionService) : Contro
         DateTime? endDateMax = null
     )
     {
-        List<string> queryableProperties =
+        List<string> sortable =
             ["Id", "ProductId", "Status", "PlannedQuantity",
             "Shift", "StartDate", "EndDate"];
-        if (sortBy is not null && !queryableProperties.Contains(sortBy))
+        if (sortBy is not null && !sortable.Contains(sortBy))
             sortBy = null;
 
         var stringComparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
@@ -61,12 +60,9 @@ public class ProductionController(IProductionService productionService) : Contro
         {
             PageIndex = pageIndex,
             PageSize = pageSize,
-            SortBy = sortBy ?? queryableProperties[0],
+            SortBy = sortBy ?? sortable[0],
             SortOrder = sortOrder ?? "asc"
         };
-
-        if (planId is not null)
-            spec.Filter = pl => pl.Id == planId;
 
         if (productId is not null)
             spec.Filters.Add(pl => pl.ProductId == productId);
@@ -111,7 +107,7 @@ public class ProductionController(IProductionService productionService) : Contro
     [HttpGet("plan/{planId:int}")]
     public async Task<IActionResult> GetPlanById(int planId)
     {
-        var plan = await _productionService.QueryPlanByIdAsync(planId);
+        var plan = await _productionService.GetProductionPlanByIdAsync(planId);
         if (plan is null)
             return BadRequest("Plan does not exist.");
         return Ok(plan);
@@ -159,7 +155,6 @@ public class ProductionController(IProductionService productionService) : Contro
         bool ignoreCase = true,
         string? sortBy = null,
         string? sortOrder = null,
-        int? batchId = null,
         int? productId = null,
         int? planId = null,
         ProductionBatchStatus? status = null,
@@ -181,11 +176,11 @@ public class ProductionController(IProductionService productionService) : Contro
         DateTime? canceledAtMin = null,
         DateTime? canceledAtMax = null)
     {
-        List<string> queryableProperties =
+        List<string> sortable =
             ["Id", "ProductId", "ProducitonDate", "ProductionPlanId",
             "Shift", "PlannedQuantity", "ActualQuantity", "CreatedAt",
             "Status", "CanceledAt", "CancelReason"];
-        if (sortBy is not null && !queryableProperties.Contains(sortBy))
+        if (sortBy is not null && !sortable.Contains(sortBy))
             sortBy = null;
 
         var stringComparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
@@ -193,13 +188,9 @@ public class ProductionController(IProductionService productionService) : Contro
         {
             PageIndex = pageIndex,
             PageSize = pageSize,
-            SortBy = sortBy ?? queryableProperties[0],
+            SortBy = sortBy ?? sortable[0],
             SortOrder = sortOrder ?? "asc"
         };
-
-
-        if (batchId is not null)
-            spec.Filter = b => b.Id == batchId;
 
         if (productId is not null)
             spec.Filters.Add(b => b.ProductId == productId);
@@ -270,6 +261,15 @@ public class ProductionController(IProductionService productionService) : Contro
         return Ok(results);
     }
 
+    [HttpGet("batch/{batchId:int}")]
+    public async Task<IActionResult> GetBatchById(int batchId)
+    {
+        var batch = await _productionService.GetProductionBatchByIdAsync(batchId);
+        if (batch is null)
+            return BadRequest("Batch does not exist.");
+        return Ok(batch);
+    }
+
     [HttpPut("batch/{batchId:int}")]
     public async Task<IActionResult> CreateBatch(int batchId, [FromQuery] int plannedQuantity)
     {
@@ -280,7 +280,7 @@ public class ProductionController(IProductionService productionService) : Contro
     }
 
     [HttpPost("batch/{batchId:int}")]
-    public async Task<IActionResult> UpdateProductionBatch(int batchId, ProductionBatchRequest request)
+    public async Task<IActionResult> UpdateBatch(int batchId, ProductionBatchRequest request)
     {
         var batch = await _productionService.UpdateProductionBatchAsync(batchId, request);
         if (batch is null)
@@ -341,7 +341,6 @@ public class ProductionController(IProductionService productionService) : Contro
         int pageSize = 10,
         string? sortBy = null,
         string? sortOrder = null,
-        int? bomId = null,
         int? productId = null,
         bool? isMaterial = null,
         int? materialId = null,
@@ -350,22 +349,19 @@ public class ProductionController(IProductionService productionService) : Contro
         decimal? quantityMin = null,
         decimal? quantityMax = null)
     {
-        List<string> queryableProperties =
+        List<string> sortable =
             ["Id", "ProductId", "IsMaterial", "MaterialId",
             "PackagingMaterialId", "QuantityPerUnit"];
-        if (sortBy is not null && !queryableProperties.Contains(sortBy))
+        if (sortBy is not null && !sortable.Contains(sortBy))
             sortBy = null;
 
         var spec = new QuerySpecification<BOM>
         {
             PageIndex = pageIndex,
             PageSize = pageSize,
-            SortBy = sortBy ?? queryableProperties[0],
+            SortBy = sortBy ?? sortable[0],
             SortOrder = sortOrder ?? "asc"
         };
-
-        if (bomId is not null)
-            spec.Filter = b => b.Id == bomId;
 
         if (productId is not null)
             spec.Filters.Add(b => b.ProductId == productId);
@@ -391,6 +387,15 @@ public class ProductionController(IProductionService productionService) : Contro
 
         var results = await _productionService.QueryBOMsAsync(spec);
         return Ok(results);
+    }
+
+    [HttpGet("bom/{bomId:int}")]
+    public async Task<IActionResult> GetBOMById(int bomId)
+    {
+        var bom = await _productionService.GetBOMByIdAsync(bomId);
+        if (bom is null)
+            return BadRequest("BOM does not exist");
+        return Ok(bom);
     }
 
     [HttpPost("bom/{productId:int}")]

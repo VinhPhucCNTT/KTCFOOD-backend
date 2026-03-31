@@ -18,5 +18,6 @@ public class PackagingImport
     public int? ProductionBatchId { get; set; }
     public ProductionBatch? ProductionBatch { get; set; }
     public int Quantity { get; set; }
+    public decimal ImportCost { get; set; }
     public DateOnly ImportDate { get; set; }
 }

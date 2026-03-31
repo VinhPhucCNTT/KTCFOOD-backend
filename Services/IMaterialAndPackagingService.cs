@@ -5,9 +5,11 @@ using Backend.Models;
 
 public interface IMaterialAndPackagingService
 {
+    Task<MaterialImportResponse?> GetMaterialImportByIdAsync(int importId);
     Task<QueryResponse<MaterialImportResponse>> QueryMaterialImportsAsync(QuerySpecification<MaterialImport> spec);
     Task<List<MaterialImportResponse>?> CreateMaterialImportsAsync(List<MaterialImportRequest> request, MaterialImportReason importReason, int? originId);
 
+    Task<MaterialExportResponse?> GetMaterialExportByIdAsync(int exportId);
     Task<QueryResponse<MaterialExportResponse>> QueryMaterialExportsAsync(QuerySpecification<MaterialExport> spec);
     Task<List<MaterialExportResponse>?> CreateMaterialExportsAsync(int batchId, int productId);
 
@@ -18,9 +20,11 @@ public interface IMaterialAndPackagingService
     Task<MaterialResponse?> UpdateMaterialAsync(int matId, MaterialRequest request);
     Task<bool> RemoveMaterialAsync(int matId);
 
+    Task<PackagingImportResponse?> GetPackagingImportByIdAsync(int importId);
     Task<QueryResponse<PackagingImportResponse>> QueryPackagingMaterialImportsAsync(QuerySpecification<PackagingImport> spec);
     Task<List<PackagingImportResponse>?> CreatePackagingImportsAsync(List<PackagingImportRequest> request, PackagingImportReason importReason, int? originId);
 
+    Task<PackagingImportResponse?> GetPackagingExportByIdAsync(int importId);
     Task<QueryResponse<PackagingExportResponse>> QueryPackagingMaterialExportsAsync(QuerySpecification<PackagingExport> spec);
     Task<List<PackagingExportResponse>?> CreatePackagingExportsAsync(int batchId, int productId);
 

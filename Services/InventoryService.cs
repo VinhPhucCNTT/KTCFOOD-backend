@@ -84,6 +84,12 @@ public class InventoryService(AppDbContext context) : IInventoryService
 
     // FINISHED GOODS INVENTORIES (note: this name sucks ass)
 
+    public async Task<FinishedGoodsInventoryResponse?> GetInventoryByIdAsync(int inventoryId)
+    {
+        var inventory = await context.FinishedGoodsInventories.FirstOrDefaultAsync(i => i.Id == inventoryId);
+        return inventory is null ? null : new FinishedGoodsInventoryResponse(inventory);
+    }
+
     public async Task<QueryResponse<FinishedGoodsInventoryResponse>> QueryInventoriesAsync(QuerySpecification<FinishedGoodsInventory> spec)
     {
         var response = await QueryResponse<FinishedGoodsInventoryResponse>.CreateAsync(context.FinishedGoodsInventories, spec, i => new FinishedGoodsInventoryResponse(i));

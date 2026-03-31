@@ -10,5 +10,6 @@ public class PackagingImportResponse(PackagingImport packagingImport)
     public int? SupplierId { get; set; } = packagingImport.SupplierId;
     public int? ProductionBatchId { get; set; } = packagingImport.ProductionBatchId;
     public int Quantity { get; set; } = packagingImport.Quantity;
+    public decimal ImportCost { get; set; } = packagingImport.ImportCost;
     public DateOnly ImportDate { get; set; } = packagingImport.ImportDate;
 }

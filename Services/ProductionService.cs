@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 public class ProductionService(AppDbContext context, IMaterialAndPackagingService materialAndPackagingService, IInventoryService inventoryService) : IProductionService
 {
-    // PRODUCTION PLAN
+    // [PRODUCTION PLAN]
 
     public async Task<ProductionPlanResponse?> GetProductionPlanByIdAsync(int planId)
     {
@@ -125,7 +125,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return true;
     }
 
-    // PRODUCTION BATCH
+    // [PRODUCTION BATCH]
 
     public async Task<ProductionBatchResponse?> GetProductionBatchByIdAsync(int batchId)
     {
@@ -290,7 +290,13 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return productionPlan.PlannedQuantity - acc;
     }
 
-    // BOM
+    // [BOM]
+
+    public async Task<BOMResponse?> GetBOMByIdAsync(int bomId)
+    {
+        var bom = await context.BOMs.FirstOrDefaultAsync(b => b.Id == bomId);
+        return bom is null ? null : new BOMResponse(bom);
+    }
 
     public async Task<bool?> IsBOMSatisfiedAsync(int planId)
     {
