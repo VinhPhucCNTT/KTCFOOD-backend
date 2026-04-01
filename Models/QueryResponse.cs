@@ -15,7 +15,7 @@ public class QuerySpecification<T>
     public Expression<Func<T, bool>>? Filter { get; set; }
 
     // For complex filters with multiple criteria
-    public List<Expression<Func<T, bool>>> Filters { get; set; } = null!;
+    public List<Expression<Func<T, bool>>> Filters { get; set; } = [];
 }
 
 // Enhanced PaginatedList
@@ -104,7 +104,7 @@ public class QueryResponse<T>
         var resultExpression = Expression.Call(
             typeof(Queryable),
             methodName,
-            [typeof(T), property.Type],
+            [typeof(TT), property.Type],
             query.Expression,
             Expression.Quote(lambda));
 

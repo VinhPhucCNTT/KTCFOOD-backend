@@ -9,5 +9,6 @@ public class ProductResponse(Product product)
     public string ProductName { get; set; } = product.ProductName;
     public string Unit { get; set; } = product.Unit;
     public decimal StandardPrice { get; set; } = product.StandardPrice;
+    public int PreservationDurationInDays { get; set; } = product.PreservationDurationInDays;
     public DateTime CreatedAt { get; set; } = product.CreatedAt;
 }

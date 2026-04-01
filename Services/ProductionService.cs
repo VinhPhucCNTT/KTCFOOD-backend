@@ -1,6 +1,5 @@
 namespace Backend.Services;
 
-using System.Net;
 using Backend.Data;
 using Backend.Entities;
 using Backend.Models;
@@ -16,7 +15,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return plan is null ? null : new ProductionPlanResponse(plan);
     }
 
-    public async Task<int?> GetPlansRemainingItemsAsync(int planId)
+    public async Task<int?> GetPlanRemainingItemsAsync(int planId)
     {
         var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
         if (plan is null) return null;
@@ -33,7 +32,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         if (plan.Status == ProductionPlanStatus.Finished)
             return true;
 
-        // Is there enough in inventory?
+        // Is there already enough in inventory?
         var inventoryCount = await inventoryService.GetTotalProductInventoryCountAsync(plan.ProductId);
         if (inventoryCount is null)
             return false;
@@ -46,6 +45,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         if (batches is null) return false; // NOTE: Shouldn't happen
         foreach (var batch in batches)
         {
+            if (batch.Status == ProductionBatchStatus.Canceled) continue; // Does not count ones that are canceled
             if (batch.Status != ProductionBatchStatus.Finished)
                 return false;
             acc += batch.ActualQuantity;
@@ -110,7 +110,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     // Marks a production plan as completed
     // Will be called once the last production batch is finished
-    private async Task<bool> CompleteProductionPlanAsync(int planId)
+    public async Task<bool> CompleteProductionPlanAsync(int planId)
     {
         var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
         if (plan is null) return false;
@@ -151,7 +151,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         if (plan is null || plan.Status == ProductionPlanStatus.Finished)
             return null;
 
-        var temp = await IsBOMSatisfiedAsync(planId);
+        var temp = await _IsBOMSatisfiedAsync(plan);
         if (temp is null || temp == false)
             return null;
 
@@ -174,7 +174,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         };
 
         context.ProductionBatches.Add(batch);
-        plan.PlannedQuantity -= plannedQuantity;
+        // plan.PlannedQuantity -= plannedQuantity; // Forgor to remove this xd
         await context.SaveChangesAsync();
 
         return new ProductionBatchResponse(batch);
@@ -225,7 +225,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
     public async Task<ProductionBatchResponse?> CancelProductionBatchAsync(int batchId, string? cancelReason)
     {
         var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
-        if (batch is null)
+        if (batch is null || batch.Status != ProductionBatchStatus.InProgress)
             return null;
 
         // Attempts to create material and packaging imports (re-add BOM)
@@ -243,13 +243,32 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     public async Task<ProductionBatchResponse?> CompleteProductionBatchAsync(int batchId, int? actualQuantity)
     {
-        var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
+        var batch = await context.ProductionBatches.Include(b => b.Product).FirstOrDefaultAsync(b => b.Id == batchId);
         if (batch is null)
+            return null;
+
+        var dateNow = DateOnly.FromDateTime(DateTime.Now);
+        var inventoryRequest = new GoodsInventoryRequest
+        {
+            ProductId = batch.ProductId,
+            ProductionBatchId = batch.Id,
+            Quantity = actualQuantity ?? batch.PlannedQuantity,
+            ProductionDate = dateNow,
+            PreservationEndDate = dateNow.AddDays(batch.Product.PreservationDurationInDays)
+        };
+        var invResponse = await inventoryService.CreateGoodsInventory(inventoryRequest);
+        if (invResponse is null)
             return null;
 
         var materialExports = await materialAndPackagingService.CreateMaterialExportsAsync(batchId, batch.ProductId);
         if (materialExports is null)
-        {
+        { // REVERT
+            var temp = await context.FinishedGoodsInventories.FirstOrDefaultAsync(i => i.Id == invResponse.Id);
+            if (temp is not null)
+            {
+                context.FinishedGoodsInventories.Remove(temp);
+                await context.SaveChangesAsync();
+            }
             return null;
         }
 
@@ -279,15 +298,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     private async Task<int> _getPlanRemainingItemsAsync(ProductionPlan productionPlan)
     {
-        var batches = context.ProductionBatches.Where(b => b.ProductionPlanId == productionPlan.Id);
-        int acc = 0;
-        foreach (var batch in batches)
-        {
-            if (batch.Status != ProductionBatchStatus.Canceled)
-                acc += batch.ActualQuantity;
-        }
-
-        return productionPlan.PlannedQuantity - acc;
+        var count = await context.ProductionBatches.Where(b => b.ProductionPlanId == productionPlan.Id && b.Status != ProductionBatchStatus.Canceled).SumAsync(b => b.ActualQuantity);
+        return productionPlan.PlannedQuantity - count;
     }
 
     // [BOM]
@@ -303,27 +315,42 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
         if (plan is null) return null;
 
-        var boms = context.BOMs.Where(b => b.ProductId == plan.ProductId);
-        if (!await boms.AnyAsync()) return null;
+        return await _IsBOMSatisfiedAsync(plan);
+    }
 
-        foreach (var bom in boms)
-        {
-            decimal? materials;
-            if (bom.IsMaterial)
-            {
-                if (bom.MaterialId is null) return null;
-                materials = await materialAndPackagingService.GetMaterialAvailableQuantity(bom.MaterialId ?? -1);
-            }
-            else
-            {
-                if (bom.PackagingMaterialId is null) return null;
-                materials = await materialAndPackagingService.GetPackagingMaterialAvailableQuantity(bom.PackagingMaterialId ?? -1);
-            }
-            if (materials is null) return false;
+    private async Task<bool?> _IsBOMSatisfiedAsync(ProductionPlan plan)
+    {
+        var boms = await context.BOMs.Where(b => b.ProductId == plan.ProductId).ToListAsync();
+        if (boms.Count == 0) return null;
 
-            var required = plan.PlannedQuantity * bom.QuantityPerUnit;
-            if (required > materials) return false;
-        }
+        var finished = await _getPlanRemainingItemsAsync(plan);
+        var remaining = Math.Max(0, plan.PlannedQuantity - finished);
+
+        if (remaining > 0)
+            foreach (var bom in boms)
+            {
+                decimal? materials;
+                if (bom.IsMaterial)
+                {
+                    if (bom.MaterialId is null) return null;
+
+                    var export = await context.MaterialExports.Where(me => me.MaterialId == bom.MaterialId).SumAsync(me => me.Quantity);
+                    var import = await context.MaterialImports.Where(mi => mi.MaterialId == bom.MaterialId).SumAsync(mi => mi.Quantity);
+                    materials = Math.Max(0, import - export);
+                }
+                else
+                {
+                    if (bom.PackagingMaterialId is null) return null;
+
+                    var export = await context.PackagingExports.Where(me => me.PackagingMaterialId == bom.PackagingMaterialId).SumAsync(me => me.Quantity);
+                    var import = await context.PackagingImports.Where(mi => mi.PackagingMaterialId == bom.PackagingMaterialId).SumAsync(mi => mi.Quantity);
+                    materials = Math.Max(0, import - export);
+                }
+                if (materials is null) return false;
+
+                var required = remaining * bom.QuantityPerUnit;
+                if (required > materials) return false;
+            }
 
         return true;
     }
@@ -334,19 +361,15 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return response;
     }
 
-    public async Task<List<BOMResponse>?> UpdateBOMsAsync(int productId, List<BOMRequest> requests)
+    public async Task<List<BOMResponse>?> AddOrUpdateBOMsAsync(int productId, List<BOMRequest> requests)
     {
         if (!await context.Products.AnyAsync(p => p.Id == productId))
             return null;
 
-        var list = context.BOMs.Where(b => b.ProductId == productId);
-        if (!await list.AnyAsync())
-            return null;
+        var existingBoms = await context.BOMs.Where(b => b.ProductId == productId).ToListAsync();
 
         var boms = new List<BOM>();
-
-        context.BOMs.RemoveRange(list);
-        requests.ForEach(r =>
+        foreach (var r in requests)
         {
             var bom = new BOM
             {
@@ -356,17 +379,29 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
             if (r.IsMaterial)
             {
+                if (!await context.Materials.AnyAsync(m => m.Id == r.OriginId))
+                    continue;
+                var temp = existingBoms.FirstOrDefault(b => b.MaterialId == r.OriginId);
+                if (temp is not null)
+                    context.BOMs.Remove(temp);
+
                 bom.MaterialId = r.OriginId;
                 bom.IsMaterial = true;
             }
             else
             {
+                if (!await context.PackagingMaterials.AnyAsync(pm => pm.Id == r.OriginId))
+                    continue;
+                var temp = existingBoms.FirstOrDefault(b => b.PackagingMaterialId == r.OriginId);
+                if (temp is not null)
+                    context.BOMs.Remove(temp);
+
                 bom.PackagingMaterialId = r.OriginId;
                 bom.IsMaterial = false;
             }
 
             boms.Add(bom);
-        });
+        }
 
         context.BOMs.AddRange(boms);
         await context.SaveChangesAsync();
@@ -378,37 +413,39 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     public async Task<List<MaterialImportRequest>> CreateMaterialImportRequests(int productId, int batchId)
     {
+        var boms = await context.BOMs.Where(b => b.ProductId == productId && b.IsMaterial == true).ToListAsync();
+
         var importRequests = new List<MaterialImportRequest>();
-        var boms = context.BOMs.Where(b => b.ProductId == productId && b.IsMaterial == true);
         var dateNow = DateOnly.FromDateTime(DateTime.Now);
 
-        await boms.ForEachAsync(b =>
+        foreach (var b in boms)
         {
-            if (!b.IsMaterial) return; // sanity check
+            if (!b.IsMaterial || b.MaterialId is null) continue; // sanity check
             var importRequest = new MaterialImportRequest
             {
                 MaterialId = b.MaterialId ?? -1,
                 Quantity = b.QuantityPerUnit,
                 ImportCost = 0,
                 ImportDate = dateNow,
-                Status = $"Batch #{batchId} cancelation reimport.",
+                Note = $"Batch #{batchId} cancelation reimport.",
             };
 
             importRequests.Add(importRequest);
-        });
+        }
 
         return importRequests;
     }
 
     public async Task<List<PackagingImportRequest>> CreatePackagaingImportRequests(int productId, int batchId)
     {
+        var boms = await context.BOMs.Where(b => b.ProductId == productId && b.IsMaterial == false).ToListAsync();
+
         var importRequests = new List<PackagingImportRequest>();
-        var boms = context.BOMs.Where(b => b.ProductId == productId && b.IsMaterial == false);
         var dateNow = DateOnly.FromDateTime(DateTime.Now);
 
-        await boms.ForEachAsync(b =>
+        foreach (var b in boms)
         {
-            if (b.IsMaterial) return; // sanity check
+            if (b.IsMaterial) continue; // sanity check
             var importRequest = new PackagingImportRequest
             {
                 PackagingMaterialId = b.PackagingMaterialId ?? -1,
@@ -418,7 +455,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
             };
 
             importRequests.Add(importRequest);
-        });
+        }
 
         return importRequests;
     }

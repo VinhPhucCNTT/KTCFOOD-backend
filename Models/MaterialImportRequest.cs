@@ -6,5 +6,5 @@ public class MaterialImportRequest
     public decimal Quantity { get; set; }
     public decimal ImportCost { get; set; }
     public DateOnly ImportDate { get; set; }
-    public string Status { get; set; } = "";
+    public string Note { get; set; } = "";
 }

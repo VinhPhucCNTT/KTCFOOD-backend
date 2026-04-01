@@ -50,7 +50,7 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
                 Quantity = r.Quantity,
                 ImportCost = r.ImportCost,
                 ImportDate = r.ImportDate,
-                Status = r.Status
+                Status = r.Note
             };
 
             switch (importReason)
@@ -111,23 +111,24 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         if (batch is null || !await context.Products.AnyAsync(p => p.Id == productId))
             return null;
 
-        var boms = context.BOMs.Where(b => b.ProductId == productId);
-        if (!await boms.AnyAsync())
+        var boms = await context.BOMs.Where(b => b.IsMaterial && b.ProductId == productId).ToListAsync();
+        if (boms.Count == 0)
             return null;
 
         var dateNow = DateOnly.FromDateTime(DateTime.Now);
         var materialExports = new List<MaterialExport>();
-        await boms.ForEachAsync(b =>
+        foreach (var b in boms)
         {
+            if (b.MaterialId is null) return null;
             var materialExport = new MaterialExport
             {
                 MaterialId = b.MaterialId ?? -1,
                 ProductionBatchId = batchId,
-                Quantity = b.QuantityPerUnit,
+                Quantity = b.QuantityPerUnit * batch.PlannedQuantity,
                 ExportDate = dateNow
             };
             materialExports.Add(materialExport);
-        });
+        }
 
         context.MaterialExports.AddRange(materialExports);
         await context.SaveChangesAsync();
@@ -158,19 +159,11 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
 
     public async Task<decimal?> GetMaterialAvailableQuantity(int materialId)
     {
-        if (!await context.Materials.AnyAsync(m => m.Id == materialId))
+        if (!context.Materials.Any(m => m.Id == materialId))
             return null;
 
-        decimal exportQuantities = 0;
-        await context.MaterialExports.ForEachAsync(me =>
-        {
-            exportQuantities += me.Quantity;
-        });
-        decimal importQuantities = 0;
-        await context.MaterialImports.ForEachAsync(me =>
-        {
-            importQuantities += me.Quantity;
-        });
+        decimal exportQuantities = await context.MaterialExports.Where(me => me.MaterialId == materialId).SumAsync(me => me.Quantity);
+        decimal importQuantities = await context.MaterialImports.Where(mi => mi.MaterialId == materialId).SumAsync(mi => mi.Quantity);
 
         return importQuantities - exportQuantities;
     }
@@ -316,23 +309,23 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         if (batch is null || !await context.Products.AnyAsync(p => p.Id == productId))
             return null;
 
-        var boms = context.BOMs.Where(b => b.ProductId == productId);
-        if (!await boms.AnyAsync())
+        var boms = await context.BOMs.Where(b => !b.IsMaterial && b.ProductId == productId).ToListAsync();
+        if (boms.Count == 0)
             return null;
 
         var dateNow = DateOnly.FromDateTime(DateTime.Now);
         var packagingExports = new List<PackagingExport>();
-        await boms.ForEachAsync(b =>
+        foreach (var b in boms)
         {
-            var materialExport = new PackagingExport
+            var packagingExport = new PackagingExport
             {
                 PackagingMaterialId = b.PackagingMaterialId ?? -1,
                 ProductionBatchId = batchId,
                 Quantity = Convert.ToInt32(b.QuantityPerUnit),
                 ExportDate = dateNow
             };
-            packagingExports.Add(materialExport);
-        });
+            packagingExports.Add(packagingExport);
+        }
 
         context.PackagingExports.AddRange(packagingExports);
         await context.SaveChangesAsync();
@@ -355,16 +348,8 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         if (!await context.PackagingMaterials.AnyAsync(m => m.Id == packagingId))
             return null;
 
-        int exportQuantities = 0;
-        await context.PackagingExports.ForEachAsync(me =>
-        {
-            exportQuantities += me.Quantity;
-        });
-        int importQuantities = 0;
-        await context.PackagingImports.ForEachAsync(me =>
-        {
-            importQuantities += me.Quantity;
-        });
+        int exportQuantities = await context.PackagingExports.Where(pe => pe.PackagingMaterialId == packagingId).SumAsync(pe => pe.Quantity);
+        int importQuantities = await context.PackagingImports.Where(pi => pi.PackagingMaterialId == packagingId).SumAsync(pi => pi.Quantity);
 
         return importQuantities - exportQuantities;
     }

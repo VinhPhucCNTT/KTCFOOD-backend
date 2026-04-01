@@ -6,12 +6,13 @@ using Backend.Models;
 public interface IProductionService
 {
     Task<ProductionPlanResponse?> GetProductionPlanByIdAsync(int planId);
-    Task<int?> GetPlansRemainingItemsAsync(int planId);
+    Task<int?> GetPlanRemainingItemsAsync(int planId);
     Task<bool> IsProductionPlanFinishedAsync(int planId);
     Task<QueryResponse<ProductionPlanResponse>> QueryPlansAsync(QuerySpecification<ProductionPlan> spec);
     Task<ProductionPlanResponse> CreateProductionPlanAsync(ProductionPlanRequest request);
     Task<ProductionPlanResponse?> UpdateProductionPlanAsync(int planId, ProductionPlanRequest request);
     Task<bool> DeleteProductionPlanAsync(int planId); // Can only delete when drafted
+    Task<bool> CompleteProductionPlanAsync(int planId);
 
     Task<ProductionBatchResponse?> GetProductionBatchByIdAsync(int batchId);
     Task<List<ProductionBatchResponse>?> GetProductionPlanBatchesAsync(int planId);
@@ -26,7 +27,7 @@ public interface IProductionService
     Task<BOMResponse?> GetBOMByIdAsync(int bomId);
     Task<bool?> IsBOMSatisfiedAsync(int planId);
     Task<QueryResponse<BOMResponse>?> QueryBOMsAsync(QuerySpecification<BOM> spec);
-    Task<List<BOMResponse>?> UpdateBOMsAsync(int productId, List<BOMRequest> request);
+    Task<List<BOMResponse>?> AddOrUpdateBOMsAsync(int productId, List<BOMRequest> request);
     Task<List<MaterialImportRequest>> CreateMaterialImportRequests(int productId, int batchId);
     Task<List<PackagingImportRequest>> CreatePackagaingImportRequests(int productId, int batchId);
 

@@ -15,6 +15,7 @@ var serverVersion = ServerVersion.AutoDetect(connectionString);
 builder.Services.AddDbContext<AppDbContext>(options =>
     options
         .UseMySql(connectionString, serverVersion)
+        .UseQueryTrackingBehavior(QueryTrackingBehavior.TrackAll)
 #if DEBUG
         .LogTo(Console.WriteLine, LogLevel.Information)
         .EnableSensitiveDataLogging()

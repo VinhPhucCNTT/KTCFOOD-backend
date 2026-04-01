@@ -17,13 +17,9 @@ public class InventoryService(AppDbContext context) : IInventoryService
 
     public async Task<int?> GetTotalProductInventoryCountAsync(int productId)
     {
-        var inventory = context.FinishedGoodsInventories.Where(i => i.ProductId == productId);
-        if (!await inventory.AnyAsync())
+        if (!await context.Products.AnyAsync(p => p.Id == productId))
             return null;
-
-        int result = 0;
-        await inventory.ForEachAsync(i => result += i.Quantity);
-
+        var result = await context.FinishedGoodsInventories.Where(i => i.ProductId == productId).SumAsync(i => i.Quantity);
         return result;
     }
 
@@ -35,7 +31,7 @@ public class InventoryService(AppDbContext context) : IInventoryService
 
     public async Task<ProductResponse?> CreateProductAsync(ProductRequest request)
     {
-        if (await context.Products.AnyAsync(p => p.ProductCode == request.ProductCode))
+        if (context.Products.Any(p => p.ProductCode == request.ProductCode))
             return null;
 
         var product = new Product
@@ -44,6 +40,7 @@ public class InventoryService(AppDbContext context) : IInventoryService
             ProductCode = request.ProductCode,
             Unit = request.Unit,
             StandardPrice = request.StandardPrice,
+            PreservationDurationInDays = request.PreservationDurationInDays,
             CreatedAt = DateTime.Now
         };
 
@@ -55,7 +52,7 @@ public class InventoryService(AppDbContext context) : IInventoryService
 
     public async Task<ProductResponse?> ModifyProductAsync(int productId, ProductRequest request)
     {
-        var product = await context.Products.FirstOrDefaultAsync(p => p.Id == productId);
+        var product = context.Products.FirstOrDefault(p => p.Id == productId);
         if (product is null)
             return null;
 
@@ -63,6 +60,7 @@ public class InventoryService(AppDbContext context) : IInventoryService
         product.ProductName = request.ProductName;
         product.Unit = request.Unit;
         product.StandardPrice = request.StandardPrice;
+        product.PreservationDurationInDays = request.PreservationDurationInDays;
 
         await context.SaveChangesAsync();
 
@@ -71,7 +69,7 @@ public class InventoryService(AppDbContext context) : IInventoryService
 
     public async Task<bool> DeleteProductAsync(int productId)
     {
-        var user = await context.Products.FirstOrDefaultAsync(p => p.Id == productId);
+        var user = context.Products.FirstOrDefault(p => p.Id == productId);
         if (user is null)
             return false;
 
@@ -100,6 +98,9 @@ public class InventoryService(AppDbContext context) : IInventoryService
     {
         if (!await context.Products.AnyAsync(p => p.Id == request.ProductId) ||
             !await context.ProductionBatches.AnyAsync(b => b.Id == request.ProductionBatchId))
+            return null;
+
+        if (request.PreservationEndDate < DateOnly.FromDateTime(DateTime.Now))
             return null;
 
         var goodInventory = new FinishedGoodsInventory

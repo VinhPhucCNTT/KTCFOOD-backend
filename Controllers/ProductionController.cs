@@ -16,7 +16,7 @@ public class ProductionController(IProductionService productionService) : Contro
     [HttpGet("plan/{planId:int}/remaining")]
     public async Task<IActionResult> GetPlanRemaining(int planId)
     {
-        var remaining = await _productionService.GetPlansRemainingItemsAsync(planId);
+        var remaining = await _productionService.GetPlanRemainingItemsAsync(planId);
         if (remaining is null)
             return BadRequest("Plan does not exist");
         return Ok(remaining);
@@ -127,6 +127,15 @@ public class ProductionController(IProductionService productionService) : Contro
         if (newPlan is null)
             return BadRequest("Production plan does not exist.");
         return Ok(newPlan);
+    }
+
+    [HttpPost("plan/{planId:int}/complete")]
+    public async Task<IActionResult> CompleteProductionPlan(int planId) // To manually complete plan (shouldn't have to do this)
+    {
+        var response = await _productionService.CompleteProductionPlanAsync(planId);
+        if (!response)
+            return BadRequest("Cannot manually complete production plan.");
+        return Ok();
     }
 
     [HttpDelete("plan/{planId:int}")]
@@ -270,12 +279,13 @@ public class ProductionController(IProductionService productionService) : Contro
         return Ok(batch);
     }
 
-    [HttpPut("batch/{batchId:int}")]
-    public async Task<IActionResult> CreateBatch(int batchId, [FromQuery] int plannedQuantity)
+
+    [HttpPut("batch/{planId:int}")]
+    public async Task<IActionResult> CreateBatch(int planId, [FromQuery] int plannedQuantity)
     {
-        var batch = await _productionService.CreateProductionBatchAsync(batchId, plannedQuantity);
+        var batch = await _productionService.CreateProductionBatchAsync(planId, plannedQuantity);
         if (batch is null)
-            return BadRequest("Production batch does not exist.");
+            return BadRequest("Cannot create production batch.");
         return Ok(batch);
     }
 
@@ -398,10 +408,10 @@ public class ProductionController(IProductionService productionService) : Contro
         return Ok(bom);
     }
 
-    [HttpPost("bom/{productId:int}")]
-    public async Task<IActionResult> UpdateBOMs(int productId, List<BOMRequest> request)
+    [HttpPut("bom/{productId:int}")]
+    public async Task<IActionResult> AddOrUpdateBOMs(int productId, List<BOMRequest> request)
     {
-        var newBoms = await _productionService.UpdateBOMsAsync(productId, request);
+        var newBoms = await _productionService.AddOrUpdateBOMsAsync(productId, request);
         if (newBoms is null)
             return BadRequest("Product does not exist.");
         return Ok(newBoms);

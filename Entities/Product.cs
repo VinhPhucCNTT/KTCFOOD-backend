@@ -7,6 +7,7 @@ public class Product
     public string ProductName { get; set; } = "";
     public string Unit { get; set; } = "";
     public decimal StandardPrice { get; set; }
+    public int PreservationDurationInDays { get; set; }
     public DateTime CreatedAt { get; set; }
 
     public ICollection<ProductionBatch> ProdBatches { get; } = [];
