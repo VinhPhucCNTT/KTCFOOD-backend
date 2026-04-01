@@ -65,8 +65,9 @@ public class QueryResponse<T>
         if (spec.Filter != null)
             query = query.Where(spec.Filter);
 
-        foreach (var filter in spec.Filters)
-            query = query.Where(filter);
+        if (spec.Filters is not null)
+            foreach (var filter in spec.Filters)
+                query = query.Where(filter);
 
         // Apply sorting
         if (!string.IsNullOrEmpty(spec.SortBy))

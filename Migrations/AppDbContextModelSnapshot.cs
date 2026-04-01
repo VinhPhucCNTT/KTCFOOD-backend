@@ -150,9 +150,6 @@ namespace Backend.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<decimal>("AvgPrice")
-                        .HasColumnType("decimal(65,30)");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -283,6 +280,9 @@ namespace Backend.Migrations
                         .HasColumnType("int");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("ImportCost")
+                        .HasColumnType("decimal(65,30)");
 
                     b.Property<DateOnly>("ImportDate")
                         .HasColumnType("date");

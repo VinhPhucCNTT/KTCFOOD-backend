@@ -224,7 +224,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
         string? note = null)
     {
         List<string> sortable =
-            ["Id", "Name", "Unit", "Type", "Note", "AvgPrice"];
+            ["Id", "Name", "Unit", "Type", "Note"];
         if (sortBy is not null && !sortable.Contains(sortBy))
             sortBy = null;
 
@@ -466,16 +466,16 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
         bool ignoreCase = true,
         string? sortBy = null,
         string? sortOrder = null,
-        string? name = null,
+        string? packageName = null,
         string? unit = null)
     {
         List<string> sortable =
-            ["Id", "Name", "Unit", "Type", "Note", "AvgPrice"];
+            ["Id", "PackageName", "Unit"];
         if (sortBy is not null && !sortable.Contains(sortBy))
             sortBy = null;
 
         var stringComparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        var spec = new QuerySpecification<Material>
+        var spec = new QuerySpecification<PackagingMaterial>
         {
             PageIndex = pageIndex,
             PageSize = pageSize,
@@ -483,13 +483,13 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
             SortOrder = sortOrder ?? "asc"
         };
 
-        if (!string.IsNullOrEmpty(name))
-            spec.Filters.Add(m => m.Name.Contains(name, stringComparison));
+        if (!string.IsNullOrEmpty(packageName))
+            spec.Filters.Add(m => m.PackageName.Contains(packageName, stringComparison));
 
         if (!string.IsNullOrEmpty(unit))
             spec.Filters.Add(m => m.Unit.Contains(unit, stringComparison));
 
-        var results = await _materialAndPackagingService.QueryMaterialsAsync(spec);
+        var results = await _materialAndPackagingService.QueryPackagingMaterialsAsync(spec);
         return Ok(results);
     }
 
