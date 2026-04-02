@@ -148,6 +148,11 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         foreach (var b in boms)
         {
             if (b.MaterialId is null || b.QuantityPerUnit < 0) return null;
+
+            var remaining = await GetMaterialAvailableQuantity(b.MaterialId ?? -1); // Null check handled
+            var required = batch.PlannedQuantity * b.QuantityPerUnit;
+            if (remaining < required) return null;
+
             var materialExport = new MaterialExport
             {
                 MaterialId = b.MaterialId ?? -1,
@@ -375,12 +380,17 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         var packagingExports = new List<PackagingExport>();
         foreach (var b in boms)
         {
-            if (b.QuantityPerUnit < 0) return null;
+            if (b.QuantityPerUnit < 0 || b.PackagingMaterialId is null) return null;
+
+            var remaining = await GetPackagingMaterialAvailableQuantity(b.PackagingMaterialId ?? -1); // Null check handled
+            var required = batch.PlannedQuantity * Convert.ToInt32(b.QuantityPerUnit);
+            if (remaining < required) return null;
+
             var packagingExport = new PackagingExport
             {
-                PackagingMaterialId = b.PackagingMaterialId ?? -1,
+                PackagingMaterialId = b.PackagingMaterialId ?? -1, // Handled by null check above
                 ProductionBatchId = batchId,
-                Quantity = Convert.ToInt32(b.QuantityPerUnit),
+                Quantity = required,
                 ExportDate = dateNow
             };
             packagingExports.Add(packagingExport);
