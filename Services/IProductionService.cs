@@ -31,6 +31,6 @@ public interface IProductionService
     Task<List<MaterialImportRequest>> CreateMaterialImportRequests(int productId, int batchId);
     Task<List<PackagingImportRequest>> CreatePackagaingImportRequests(int productId, int batchId);
 
-    Task<PaginatedList<ProductionLaborResponse>?> GetLaborsAsync(int batchId, PagingRequest pageInfo);
+    Task<QueryResponse<ProductionLaborResponse>?> GetLaborsAsync(int batchId, PagingRequest pageInfo);
     Task<List<ProductionLaborResponse>?> UpdateLaborsAsync(int batchId, List<LaborRequest> request);
 }

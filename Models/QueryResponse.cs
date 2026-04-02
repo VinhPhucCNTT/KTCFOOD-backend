@@ -5,7 +5,6 @@ using System.Linq.Expressions;
 using Backend.Entities;
 using Microsoft.EntityFrameworkCore;
 
-// Define a query specification class
 public class QuerySpecification<T>
 {
     public int PageIndex { get; set; } = 1;
@@ -18,14 +17,43 @@ public class QuerySpecification<T>
     public List<Expression<Func<T, bool>>> Filters { get; set; } = [];
 }
 
+public class QueryMetadata(int itemsCount)
+{
+    public int PageIndex { get; set; }
+    public int PageSize { get; set; }
+    public int TotalItems { get; set; }
+    public int TotalPages => (int)Math.Ceiling(TotalItems / (double)PageSize);
+    public int RemainingItems => TotalItems - (itemsCount + (PageIndex - 1) * PageSize);
+}
+
 // Enhanced PaginatedList
 public class QueryResponse<T>
 {
     public List<T> Items { get; set; } = null!;
-    public int PageIndex { get; set; }
-    public int PageSize { get; set; }
-    public int TotalCount { get; set; }
-    public int TotalPages => (int)Math.Ceiling(TotalCount / (double)PageSize);
+    public QueryMetadata Meta { get; set; } = null!;
+
+    public static async Task<QueryResponse<TResult>> CreateAsync<TSource, TResult>(
+        IQueryable<TSource> query,
+        PagingRequest spec,
+        Expression<Func<TSource, TResult>> select)
+    {
+        var count = await query.CountAsync();
+        var items = await query.Skip((spec.PageIndex - 1) * spec.PageSize)
+                               .Take(spec.PageSize)
+                               .Select(select)
+                               .ToListAsync();
+
+        return new QueryResponse<TResult>
+        {
+            Items = items,
+            Meta = new QueryMetadata(items.Count)
+            {
+                PageIndex = spec.PageIndex,
+                PageSize = spec.PageSize,
+                TotalItems = count
+            }
+        };
+    }
 
     public static async Task<QueryResponse<T>> CreateAsync(
         IQueryable<T> query,
@@ -50,9 +78,12 @@ public class QueryResponse<T>
         return new QueryResponse<T>
         {
             Items = items,
-            PageIndex = spec.PageIndex,
-            PageSize = spec.PageSize,
-            TotalCount = count
+            Meta = new QueryMetadata(items.Count)
+            {
+                PageIndex = spec.PageIndex,
+                PageSize = spec.PageSize,
+                TotalItems = count
+            }
         };
     }
 
@@ -82,9 +113,12 @@ public class QueryResponse<T>
         return new QueryResponse<TResult>
         {
             Items = items,
-            PageIndex = spec.PageIndex,
-            PageSize = spec.PageSize,
-            TotalCount = count
+            Meta = new QueryMetadata(items.Count)
+            {
+                PageIndex = spec.PageIndex,
+                PageSize = spec.PageSize,
+                TotalItems = count
+            }
         };
     }
 

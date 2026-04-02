@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.Storage;
-
 namespace Backend.Entities;
 
 public class BOM // a.k.a. Bill of Materials

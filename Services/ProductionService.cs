@@ -505,13 +505,13 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     // PRODUCTION LABOR
 
-    public async Task<PaginatedList<ProductionLaborResponse>?> GetLaborsAsync(int batchId, PagingRequest pageInfo)
+    public async Task<QueryResponse<ProductionLaborResponse>?> GetLaborsAsync(int batchId, PagingRequest pageInfo)
     {
         if (!await context.ProductionBatches.AnyAsync(b => b.Id == batchId))
             return null;
 
         var list = context.ProductionLabors.Where(l => l.ProductionBatchId == batchId);
-        return await PaginatedList<ProductionLabor>.CreateAsync(list, pageInfo, l => new ProductionLaborResponse(l));
+        return await QueryResponse<ProductionLaborResponse>.CreateAsync(list, pageInfo, l => new ProductionLaborResponse(l));
     }
 
     public async Task<List<ProductionLaborResponse>?> UpdateLaborsAsync(int batchId, List<LaborRequest> requests)
