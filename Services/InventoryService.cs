@@ -7,6 +7,20 @@ using Microsoft.EntityFrameworkCore;
 
 public class InventoryService(AppDbContext context) : IInventoryService
 {
+    private async Task<bool> TrySaveChangesAsync()
+    {
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            return false;
+        }
+        return true;
+    }
+
     // PRODUCTS
 
     public async Task<ProductResponse?> GetProductByIdAsync(int productId)
@@ -45,7 +59,8 @@ public class InventoryService(AppDbContext context) : IInventoryService
         };
 
         context.Products.Add(product);
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return null;
 
         return new ProductResponse(product);
     }
@@ -62,7 +77,8 @@ public class InventoryService(AppDbContext context) : IInventoryService
         product.StandardPrice = request.StandardPrice;
         product.PreservationDurationInDays = request.PreservationDurationInDays;
 
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return null;
 
         return new ProductResponse(product);
     }
@@ -74,7 +90,8 @@ public class InventoryService(AppDbContext context) : IInventoryService
             return false;
 
         context.Products.Remove(user);
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return false;
 
         return true;
     }
@@ -113,7 +130,8 @@ public class InventoryService(AppDbContext context) : IInventoryService
         };
 
         context.FinishedGoodsInventories.Add(goodInventory);
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return null;
 
         return new FinishedGoodsInventoryResponse(goodInventory);
     }
@@ -125,7 +143,8 @@ public class InventoryService(AppDbContext context) : IInventoryService
             return null;
 
         inventory.PreservationEndDate = preservationEndDate;
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return null;
 
         return new FinishedGoodsInventoryResponse(inventory);
     }
@@ -137,7 +156,8 @@ public class InventoryService(AppDbContext context) : IInventoryService
             return false;
 
         context.FinishedGoodsInventories.Remove(inventory);
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return false;
 
         return true;
     }

@@ -9,7 +9,7 @@ public interface IProductionService
     Task<int?> GetPlanRemainingItemsAsync(int planId);
     Task<bool> IsProductionPlanFinishedAsync(int planId);
     Task<QueryResponse<ProductionPlanResponse>> QueryPlansAsync(QuerySpecification<ProductionPlan> spec);
-    Task<ProductionPlanResponse> CreateProductionPlanAsync(ProductionPlanRequest request);
+    Task<ProductionPlanResponse?> CreateProductionPlanAsync(ProductionPlanRequest request);
     Task<ProductionPlanResponse?> UpdateProductionPlanAsync(int planId, ProductionPlanRequest request);
     Task<bool> DeleteProductionPlanAsync(int planId); // Can only delete when drafted
     Task<bool> CompleteProductionPlanAsync(int planId);

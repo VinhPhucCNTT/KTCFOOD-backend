@@ -1,5 +1,6 @@
 namespace Backend.Services;
 
+using System.Linq.Expressions;
 using Backend.Data;
 using Backend.Entities;
 using Backend.Models;
@@ -7,6 +8,19 @@ using Microsoft.EntityFrameworkCore;
 
 public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPackagingService
 {
+    private async Task<bool> TrySaveChangesAsync()
+    {
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            return false;
+        }
+        return true;
+    }
 
     // [MATERIAL IMPORT]
 
@@ -72,8 +86,21 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             matImports.Add(matImport);
         });
 
-        context.MaterialImports.AddRange(matImports);
-        await context.SaveChangesAsync();
+        using (var transaction = await context.Database.BeginTransactionAsync())
+        {
+            try
+            {
+                context.MaterialImports.AddRange(matImports);
+                await context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex);
+                await transaction.RollbackAsync();
+                return null;
+            }
+        }
 
         var response = matImports.Select(mi => new MaterialImportResponse(mi)).ToList();
 
@@ -130,11 +157,23 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             materialExports.Add(materialExport);
         }
 
-        context.MaterialExports.AddRange(materialExports);
-        await context.SaveChangesAsync();
+        using (var transaction = await context.Database.BeginTransactionAsync())
+        {
+            try
+            {
+                context.MaterialExports.AddRange(materialExports);
+                await context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex);
+                await transaction.RollbackAsync();
+                return null;
+            }
+        }
 
         var response = materialExports.Select(me => new MaterialExportResponse(me)).ToList();
-
         return response;
     }
 
@@ -187,7 +226,9 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             Note = request.Note,
         };
         context.Materials.Add(material);
-        await context.SaveChangesAsync();
+
+        if (!await TrySaveChangesAsync())
+            return null;
 
         return new MaterialResponse(material);
     }
@@ -203,7 +244,9 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         material.Type = request.Type;
         material.Note = request.Note;
 
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return null;
+
         return new MaterialResponse(material);
     }
 
@@ -214,7 +257,8 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             return false;
 
         context.Materials.Remove(material);
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return false;
 
         return true;
     }
@@ -281,11 +325,23 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             pacImports.Add(pacImport);
         });
 
-        context.PackagingImports.AddRange(pacImports);
-        await context.SaveChangesAsync();
+        using (var transaction = await context.Database.BeginTransactionAsync())
+        {
+            try
+            {
+                context.PackagingImports.AddRange(pacImports);
+                await context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex);
+                await transaction.RollbackAsync();
+                return null;
+            }
+        }
 
         var response = pacImports.Select(pi => new PackagingImportResponse(pi)).ToList();
-
         return response;
     }
 
@@ -327,8 +383,21 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             packagingExports.Add(packagingExport);
         }
 
-        context.PackagingExports.AddRange(packagingExports);
-        await context.SaveChangesAsync();
+        using (var transaction = await context.Database.BeginTransactionAsync())
+        {
+            try
+            {
+                context.PackagingExports.AddRange(packagingExports);
+                await context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex);
+                await transaction.RollbackAsync();
+                return null;
+            }
+        }
 
         var response = packagingExports.Select(pe => new PackagingExportResponse(pe)).ToList();
 
@@ -360,7 +429,7 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         return response;
     }
 
-    public async Task<PackagingMaterialResponse> CreatePackagingMaterialAsync(PackagingMaterialRequest request)
+    public async Task<PackagingMaterialResponse?> CreatePackagingMaterialAsync(PackagingMaterialRequest request)
     {
         var packagingMaterial = new PackagingMaterial
         {
@@ -368,7 +437,8 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             Unit = request.Unit,
         };
         context.PackagingMaterials.Add(packagingMaterial);
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return null;
 
         return new PackagingMaterialResponse(packagingMaterial);
     }
@@ -381,7 +451,8 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
 
         packagingMaterial.PackageName = request.PackageName;
         packagingMaterial.Unit = request.Unit;
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return null;
 
         return new PackagingMaterialResponse(packagingMaterial);
     }
@@ -393,7 +464,8 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             return false;
 
         context.PackagingMaterials.Remove(packagingMaterial);
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return false;
         return true;
     }
 

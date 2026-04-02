@@ -7,6 +7,20 @@ using Microsoft.EntityFrameworkCore;
 
 public class ProductionService(AppDbContext context, IMaterialAndPackagingService materialAndPackagingService, IInventoryService inventoryService) : IProductionService
 {
+    private async Task<bool> TrySaveChangesAsync()
+    {
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            return false;
+        }
+        return true;
+    }
+
     // [PRODUCTION PLAN]
 
     public async Task<ProductionPlanResponse?> GetProductionPlanByIdAsync(int planId)
@@ -61,7 +75,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         return response;
     }
 
-    public async Task<ProductionPlanResponse> CreateProductionPlanAsync(ProductionPlanRequest request)
+    public async Task<ProductionPlanResponse?> CreateProductionPlanAsync(ProductionPlanRequest request)
     {
         var plan = new ProductionPlan
         {
@@ -74,7 +88,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         };
 
         context.ProductionPlans.Add(plan);
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return null;
 
         return new ProductionPlanResponse(plan);
     }
@@ -91,7 +106,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         plan.StartDate = request.StartDate;
         plan.EndDate = request.EndDate;
 
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return null;
 
         return new ProductionPlanResponse(plan);
     }
@@ -103,7 +119,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
             return false;
 
         context.ProductionPlans.Remove(plan);
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return false;
 
         return true;
     }
@@ -120,7 +137,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         if (!result) return false;
 
         plan.Status = ProductionPlanStatus.Finished;
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return false;
 
         return true;
     }
@@ -174,8 +192,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         };
 
         context.ProductionBatches.Add(batch);
-        // plan.PlannedQuantity -= plannedQuantity; // Forgor to remove this xd
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return null;
 
         return new ProductionBatchResponse(batch);
     }
@@ -192,7 +210,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         batch.Shift = request.Shift;
         batch.PlannedQuantity = request.PlannedQuantity;
 
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return null;
 
         return new ProductionBatchResponse(batch);
     }
@@ -217,7 +236,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         batch.Status = ProductionBatchStatus.InProgress;
         batch.ActualQuantity = 0; // Sanity check
 
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return null;
 
         return new ProductionBatchResponse(batch);
     }
@@ -236,7 +256,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         batch.Status = ProductionBatchStatus.Canceled;
         batch.CanceledAt = DateTime.Now;
         batch.CancelReason = cancelReason;
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return null;
 
         return new ProductionBatchResponse(batch);
     }
@@ -256,25 +277,37 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
             ProductionDate = dateNow,
             PreservationEndDate = dateNow.AddDays(batch.Product.PreservationDurationInDays)
         };
-        var invResponse = await inventoryService.CreateGoodsInventory(inventoryRequest);
-        if (invResponse is null)
-            return null;
 
-        var materialExports = await materialAndPackagingService.CreateMaterialExportsAsync(batchId, batch.ProductId);
-        if (materialExports is null)
-        { // REVERT
-            var temp = await context.FinishedGoodsInventories.FirstOrDefaultAsync(i => i.Id == invResponse.Id);
-            if (temp is not null)
+        using (var transaction = await context.Database.BeginTransactionAsync())
+        {
+            try
             {
-                context.FinishedGoodsInventories.Remove(temp);
-                await context.SaveChangesAsync();
+                var invResponse = await inventoryService.CreateGoodsInventory(inventoryRequest);
+                if (invResponse is null)
+                {
+                    await transaction.RollbackAsync();
+                    return null;
+                }
+
+                var materialExports = await materialAndPackagingService.CreateMaterialExportsAsync(batchId, batch.ProductId);
+                if (materialExports is null)
+                {
+                    await transaction.RollbackAsync();
+                    return null;
+                }
             }
-            return null;
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex);
+                await transaction.RollbackAsync();
+                return null;
+            }
         }
 
         batch.Status = ProductionBatchStatus.Finished;
         batch.ActualQuantity = actualQuantity ?? batch.PlannedQuantity;
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return null;
 
         // Attempts to complete the plan
         await CompleteProductionPlanAsync(batch.ProductionPlanId);
@@ -291,7 +324,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
             return false;
 
         context.ProductionBatches.Remove(batch);
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return false;
 
         return true;
     }
@@ -404,7 +438,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         }
 
         context.BOMs.AddRange(boms);
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return null;
 
         var response = boms.Select(b => new BOMResponse(b)).ToList();
 
@@ -496,7 +531,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         });
 
         context.ProductionLabors.AddRange(labors);
-        await context.SaveChangesAsync();
+        if (!await TrySaveChangesAsync())
+            return null;
 
         var response = labors.Select(l => new ProductionLaborResponse(l)).ToList();
 

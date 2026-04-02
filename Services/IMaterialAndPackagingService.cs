@@ -31,7 +31,7 @@ public interface IMaterialAndPackagingService
     Task<PackagingMaterialResponse?> GetPackagingMaterialByIdAsync(int packagingId);
     Task<int?> GetPackagingMaterialAvailableQuantity(int packagingId);
     Task<QueryResponse<PackagingMaterialResponse>> QueryPackagingMaterialsAsync(QuerySpecification<PackagingMaterial> spec);
-    Task<PackagingMaterialResponse> CreatePackagingMaterialAsync(PackagingMaterialRequest request);
+    Task<PackagingMaterialResponse?> CreatePackagingMaterialAsync(PackagingMaterialRequest request);
     Task<PackagingMaterialResponse?> UpdatePackagingMaterialAsync(int packMatId, PackagingMaterialRequest request);
     Task<bool> RemovePackagingMaterialAsync(int packMatId);
 }
