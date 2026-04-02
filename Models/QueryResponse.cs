@@ -32,6 +32,27 @@ public class QueryResponse<T>
     public List<T> Items { get; set; } = null!;
     public QueryMetadata Meta { get; set; } = null!;
 
+    public static async Task<QueryResponse<T>> CreateAsync(
+        IQueryable<T> query,
+        PagingRequest spec)
+    {
+        var count = await query.CountAsync();
+        var items = await query.Skip((spec.PageIndex - 1) * spec.PageSize)
+                               .Take(spec.PageSize)
+                               .ToListAsync();
+
+        return new QueryResponse<T>
+        {
+            Items = items,
+            Meta = new QueryMetadata(items.Count)
+            {
+                PageIndex = spec.PageIndex,
+                PageSize = spec.PageSize,
+                TotalItems = count
+            }
+        };
+    }
+
     public static async Task<QueryResponse<TResult>> CreateAsync<TSource, TResult>(
         IQueryable<TSource> query,
         PagingRequest spec,

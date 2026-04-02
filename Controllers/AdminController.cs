@@ -14,7 +14,7 @@ public class AdminController(IAdminService adminUserService) : ControllerBase
     private readonly IAdminService _adminUserService = adminUserService;
 
     [HttpGet("users")]
-    public async Task<ActionResult<PaginatedList<User>>> ListPaginate([FromQuery] PagingRequest pageInfo)
+    public async Task<ActionResult<QueryResponse<User>>> ListPaginate([FromQuery] PagingRequest pageInfo)
     {
         if (pageInfo.PageIndex > pageInfo.PageSize)
             return BadRequest("Invalid parameters.");

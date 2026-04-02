@@ -15,9 +15,9 @@ public class AdminService(AppDbContext context) : IAdminService
         return users;
     }
 
-    public async Task<PaginatedList<User>> ListUsers(PagingRequest pageInfo)
+    public async Task<QueryResponse<User>> ListUsers(PagingRequest pageInfo)
     {
-        var list = await PaginatedList<User>.CreateAsync(context.Users, pageInfo);
+        var list = await QueryResponse<User>.CreateAsync(context.Users, pageInfo);
         return list;
     }
 
