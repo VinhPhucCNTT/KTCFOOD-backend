@@ -55,8 +55,9 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
                 return null;
 
         var matImports = new List<MaterialImport>();
-        request.ForEach(r =>
+        foreach (var r in request)
         {
+            if (r.Quantity < 0 && importReason != MaterialImportReason.InventoryAdjustment) return null;
             var matImport = new MaterialImport
             {
                 ImportReason = importReason,
@@ -84,7 +85,7 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             }
 
             matImports.Add(matImport);
-        });
+        }
 
         using (var transaction = await context.Database.BeginTransactionAsync())
         {
@@ -146,7 +147,7 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         var materialExports = new List<MaterialExport>();
         foreach (var b in boms)
         {
-            if (b.MaterialId is null) return null;
+            if (b.MaterialId is null || b.QuantityPerUnit < 0) return null;
             var materialExport = new MaterialExport
             {
                 MaterialId = b.MaterialId ?? -1,
@@ -296,8 +297,9 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
                 return null;
 
         var pacImports = new List<PackagingImport>();
-        request.ForEach(r =>
+        foreach (var r in request)
         {
+            if (r.Quantity < 0 && importReason != PackagingImportReason.InventoryAdjustment) return null;
             var pacImport = new PackagingImport
             {
                 ImportReason = importReason,
@@ -323,7 +325,7 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             }
 
             pacImports.Add(pacImport);
-        });
+        }
 
         using (var transaction = await context.Database.BeginTransactionAsync())
         {
@@ -373,6 +375,7 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
         var packagingExports = new List<PackagingExport>();
         foreach (var b in boms)
         {
+            if (b.QuantityPerUnit < 0) return null;
             var packagingExport = new PackagingExport
             {
                 PackagingMaterialId = b.PackagingMaterialId ?? -1,

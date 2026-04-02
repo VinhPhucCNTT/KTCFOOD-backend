@@ -119,6 +119,8 @@ public class InventoryService(AppDbContext context) : IInventoryService
 
         if (request.PreservationEndDate < DateOnly.FromDateTime(DateTime.Now))
             return null;
+        if (request.Quantity < 0)
+            return null;
 
         var goodInventory = new FinishedGoodsInventory
         {

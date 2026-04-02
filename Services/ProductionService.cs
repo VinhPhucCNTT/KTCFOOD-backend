@@ -77,6 +77,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     public async Task<ProductionPlanResponse?> CreateProductionPlanAsync(ProductionPlanRequest request)
     {
+        if (request.PlannedQuantity < 0) return null;
         var plan = new ProductionPlan
         {
             ProductId = request.ProductId,
@@ -96,6 +97,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     public async Task<ProductionPlanResponse?> UpdateProductionPlanAsync(int planId, ProductionPlanRequest request)
     {
+        if (request.PlannedQuantity < 0) return null;
+
         var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
         if (plan is null || plan.Status != ProductionPlanStatus.Drafted)
             return null;
@@ -165,6 +168,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     public async Task<ProductionBatchResponse?> CreateProductionBatchAsync(int planId, int plannedQuantity)
     {
+        if (plannedQuantity < 0) return null;
+
         var plan = await context.ProductionPlans.FirstOrDefaultAsync(p => p.Id == planId);
         if (plan is null || plan.Status == ProductionPlanStatus.Finished)
             return null;
@@ -200,6 +205,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     public async Task<ProductionBatchResponse?> UpdateProductionBatchAsync(int batchId, ProductionBatchRequest request)
     {
+        if (request.PlannedQuantity < 0) return null;
+
         var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
         if (batch is null)
             return null;
@@ -234,7 +241,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
         batch.ProductionDate = DateOnly.FromDateTime(DateTime.Now);
         batch.Status = ProductionBatchStatus.InProgress;
-        batch.ActualQuantity = 0; // Sanity check
+        batch.ActualQuantity = 0;
 
         if (!await TrySaveChangesAsync())
             return null;
@@ -264,6 +271,8 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     public async Task<ProductionBatchResponse?> CompleteProductionBatchAsync(int batchId, int? actualQuantity)
     {
+        if (actualQuantity < 0) return null;
+
         var batch = await context.ProductionBatches.Include(b => b.Product).FirstOrDefaultAsync(b => b.Id == batchId);
         if (batch is null)
             return null;
@@ -448,11 +457,10 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
 
     public async Task<List<MaterialImportRequest>> CreateMaterialImportRequests(int productId, int batchId)
     {
-        var boms = await context.BOMs.Where(b => b.ProductId == productId && b.IsMaterial == true).ToListAsync();
-
         var importRequests = new List<MaterialImportRequest>();
         var dateNow = DateOnly.FromDateTime(DateTime.Now);
 
+        var boms = await context.BOMs.Where(b => b.ProductId == productId && b.IsMaterial == true).ToListAsync();
         foreach (var b in boms)
         {
             if (!b.IsMaterial || b.MaterialId is null) continue; // sanity check
