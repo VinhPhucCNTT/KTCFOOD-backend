@@ -11,11 +11,11 @@ using Microsoft.AspNetCore.Mvc;
 public class AuthController(IAuthService authService) : ControllerBase
 {
     [HttpPost("register")]
-    public async Task<ActionResult<User>> Register(UserRequest request)
+    public async Task<ActionResult<User>> Register(UserRequest request, string role)
     {
-        var user = await authService.RegisterAsync(request);
+        var user = await authService.RegisterAsync(request, role);
         if (user is null)
-            return BadRequest("User already exists.");
+            return BadRequest("Cannot register.");
 
         return Ok(user);
     }
@@ -25,7 +25,7 @@ public class AuthController(IAuthService authService) : ControllerBase
     {
         var token = await authService.LoginAsync(request);
         if (token is null)
-            return BadRequest("Invalid username or password.");
+            return BadRequest("Invalid login request.");
 
         return Ok(token);
     }

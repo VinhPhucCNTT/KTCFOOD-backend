@@ -23,8 +23,12 @@ public class AuthService(AppDbContext context, IConfiguration configuration) : I
         return GenerateToken(user);
     }
 
-    public async Task<User?> RegisterAsync(UserRequest request)
+    public async Task<User?> RegisterAsync(UserRequest request, string role)
     {
+        List<string> supportedRoles = ["Admin", "Inventory", "MaterialAndPackaging", "Production", "Sale"];
+        if (!supportedRoles.Contains(role))
+            return null;
+
         if (await context.Users.AnyAsync(u => u.Username == request.Username))
             return null;
 
