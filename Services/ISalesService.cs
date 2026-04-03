@@ -17,7 +17,7 @@ public interface ISalesService
 
     Task<FinishedGoodsExportResponse?> GetFinishedGoodsExportByIdAsync(int goodsExportId);
     Task<QueryResponse<FinishedGoodsExportResponse>> QueryFinishedGoodsExportsAsync(QuerySpecification<FinishedGoodsExport> spec);
-    Task<FinishedGoodsExportResponse?> CreateGoodsExportAsync(FinishedGoodExportRequest request);
+    Task<FinishedGoodsExportResponse?> CreateGoodsExportAsync(FinishedGoodsExportRequest request);
     Task<bool> DeleteGoodsExportAsync(int goodsExportId);
 
     Task<SupplierResponse?> GetSupplierByIdAsync(int supplierId);

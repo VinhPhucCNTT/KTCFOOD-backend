@@ -146,7 +146,7 @@ public class SalesService(AppDbContext context) : ISalesService
         return results;
     }
 
-    public async Task<FinishedGoodsExportResponse?> CreateGoodsExportAsync(FinishedGoodExportRequest request)
+    public async Task<FinishedGoodsExportResponse?> CreateGoodsExportAsync(FinishedGoodsExportRequest request)
     {
         if (!await context.SalesOrders.AnyAsync(o => o.Id == request.SalesOrderId) ||
             !await context.Products.AnyAsync(p => p.Id == request.ProductId))

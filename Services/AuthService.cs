@@ -25,7 +25,7 @@ public class AuthService(AppDbContext context, IConfiguration configuration) : I
 
     public async Task<User?> RegisterAsync(UserRequest request, string role)
     {
-        List<string> supportedRoles = ["Admin", "Inventory", "MaterialAndPackaging", "Production", "Sale"];
+        List<string> supportedRoles = ["Admin", "Inventory", "MaterialAndPackaging", "Production", "Sales"];
         if (!supportedRoles.Contains(role))
             return null;
 
