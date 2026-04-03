@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Backend.Entities;
 
-//[Authorize(Roles = "MaterialAndPackaging")]
+[Authorize(Roles = "MaterialAndPackaging")]
 [Route("api/material-and-packaging")]
 [ApiController]
 public class MaterialAndPackagingController(IMaterialAndPackagingService materialAndPackagingService) : ControllerBase

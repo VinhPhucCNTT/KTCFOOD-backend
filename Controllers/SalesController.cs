@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Backend.Entities;
 
-//[Authorize(Roles = "Sales")]
+[Authorize(Roles = "Sales")]
 [Route("api/sales")]
 [ApiController]
 public class SalesController(ISalesService salesService) : ControllerBase

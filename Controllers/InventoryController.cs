@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Backend.Entities;
 
-//[Authorize(Roles = "Inventory")]
+[Authorize(Roles = "Inventory")]
 [Route("api/inventory")]
 [ApiController]
 public class InventoryController(IInventoryService inventoryService) : ControllerBase
