@@ -2,7 +2,7 @@ using Backend.Entities;
 
 namespace Backend.Models;
 
-public class FinishedGoodExportResponse(FinishedGoodsExport goodsExport)
+public class FinishedGoodsExportResponse(FinishedGoodsExport goodsExport)
 {
     public int Id { get; set; } = goodsExport.Id;
     public int SalesOrderId { get; set; } = goodsExport.SalesOrderId;
