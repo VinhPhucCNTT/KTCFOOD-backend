@@ -303,6 +303,9 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
         int? quantity = null,
         int? quantityMin = null,
         int? quantityMax = null,
+        decimal? importCost = null,
+        decimal? importCostMin = null,
+        decimal? importCostMax = null,
         DateOnly? importDate = null,
         DateOnly? importDateMin = null,
         DateOnly? importDateMax = null)
@@ -340,6 +343,16 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
                 spec.Filters.Add(pi => pi.Quantity >= quantityMin);
             if (quantityMax is not null)
                 spec.Filters.Add(pi => pi.Quantity <= quantityMax);
+        }
+
+        if (importCost is not null)
+            spec.Filters.Add(pi => pi.ImportCost == importCost);
+        else
+        {
+            if (importCostMin is not null)
+                spec.Filters.Add(pi => pi.ImportCost >= importCostMin);
+            if (importCostMax is not null)
+                spec.Filters.Add(pi => pi.ImportCost <= importCostMax);
         }
 
         if (importDate is not null)

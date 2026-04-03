@@ -5,8 +5,10 @@ using Backend.Models;
 
 public interface ISalesService
 {
-    Task<SalesOrder> CreateOrderAsync(int productId, SalesOrderRequest request);
-    Task<SalesOrder?> UpdateSaleOrderAsync(int orderId, SalesOrderRequest request);
+    Task<SalesOrderResponse> CreateOrderAsync(int productId, SalesOrderRequest request);
+    Task<SalesOrderResponse?> UpdateSaleOrderAsync(int orderId, SalesOrderRequest request);
+    Task<bool> DeleteSaleOrderAsync(int orderId);
 
-    // Manages: FinishedGoodsExport, SalesOrder, SalesOrderDetails
+    Task<FinishedGoodExportResponse> CreateGoodsExport(FinishedGoodExportRequest request);
+    Task<bool> DeleteGoodsExport(int goodsExportId);
 }
