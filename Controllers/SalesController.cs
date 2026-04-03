@@ -133,7 +133,7 @@ public class SalesController(ISalesService salesService) : ControllerBase
     {
         var results = await _salesService.AddOrUpdateOrderDetailsAsync(orderId, request);
         if (results is null)
-            return BadRequest("Sales order does not exist.");
+            return BadRequest("Cannot update sales order details.");
         return Ok(results);
     }
 
@@ -350,7 +350,7 @@ public class SalesController(ISalesService salesService) : ControllerBase
     }
 
     [HttpPut("customers")]
-    public async Task<IActionResult> Addcustomer(CustomerRequest request)
+    public async Task<IActionResult> AddCustomer(CustomerRequest request)
     {
         if (!ModelState.IsValid)
             return BadRequest("Invalid phone number format.");
@@ -361,7 +361,7 @@ public class SalesController(ISalesService salesService) : ControllerBase
     }
 
     [HttpPost("customers/{customerId:int}")]
-    public async Task<IActionResult> Updatecustomer(int customerId, CustomerRequest request)
+    public async Task<IActionResult> UpdateCustomer(int customerId, CustomerRequest request)
     {
         if (!ModelState.IsValid)
             return BadRequest("Invalid phone number format.");

@@ -1,12 +1,11 @@
 namespace Backend.Services;
 
-using System.Diagnostics;
 using Backend.Data;
 using Backend.Entities;
 using Backend.Models;
 using Microsoft.EntityFrameworkCore;
 
-public class SalesService(AppDbContext context) : ISalesService
+public class SalesService(AppDbContext context, IInventoryService inventoryService) : ISalesService
 {
     private async Task<bool> TrySaveChangesAsync()
     {
@@ -106,9 +105,10 @@ public class SalesService(AppDbContext context) : ISalesService
         if (!await context.SalesOrders.AnyAsync(o => o.Id == orderId))
             return null;
 
-        var list = context.SalesOrderDetails.Where(d => d.SalesOrderId == orderId).ToListAsync();
+        var list = context.SalesOrderDetails.Where(d => d.SalesOrderId == orderId);
         var details = new List<SalesOrderDetail>();
 
+        context.SalesOrderDetails.RemoveRange(list);
         foreach (var r in request)
         {
             if (r.Quantity < 0 || r.Price < 0)
@@ -116,6 +116,7 @@ public class SalesService(AppDbContext context) : ISalesService
 
             var detail = new SalesOrderDetail
             {
+                SalesOrderId = orderId,
                 ProductId = r.ProductId,
                 Quantity = r.Quantity,
                 Price = r.Price
@@ -152,6 +153,10 @@ public class SalesService(AppDbContext context) : ISalesService
             !await context.Products.AnyAsync(p => p.Id == request.ProductId))
             return null;
         if (request.Quantity < 0)
+            return null;
+
+        var available = await inventoryService.GetTotalProductInventoryCountAsync(request.ProductId);
+        if (available < request.Quantity)
             return null;
 
         var goodsExport = new FinishedGoodsExport

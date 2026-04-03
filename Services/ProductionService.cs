@@ -527,6 +527,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         {
             var labor = new ProductionLabor
             {
+                ProductionBatchId = batchId,
                 WorkerCount = r.WorkerCount,
                 WorkDate = r.WorkDate,
                 Note = r.Note
