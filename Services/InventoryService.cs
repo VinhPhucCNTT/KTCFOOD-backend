@@ -33,8 +33,11 @@ public class InventoryService(AppDbContext context) : IInventoryService
     {
         if (!await context.Products.AnyAsync(p => p.Id == productId))
             return null;
-        var result = await context.FinishedGoodsInventories.Where(i => i.ProductId == productId).SumAsync(i => i.Quantity);
-        return result;
+
+        var available = await context.FinishedGoodsInventories.Where(i => i.ProductId == productId).SumAsync(i => i.Quantity);
+        var exported = await context.FinishedGoodsExports.Where(e => e.ProductId == productId).SumAsync(e => e.Quantity);
+
+        return available - exported;
     }
 
     public async Task<QueryResponse<ProductResponse>> QueryProductsAsync(QuerySpecification<Product> spec)

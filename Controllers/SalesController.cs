@@ -210,7 +210,7 @@ public class SalesController(ISalesService salesService) : ControllerBase
     {
         var export = await _salesService.CreateGoodsExportAsync(request);
         if (export is null)
-            return BadRequest("Cannot create goods export (Internal error).");
+            return BadRequest("Cannot create goods export.");
         return Ok(export);
     }
 
