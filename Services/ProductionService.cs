@@ -520,9 +520,6 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
             return null;
 
         var list = context.ProductionLabors.Where(l => l.Id == batchId);
-        if (!await list.AnyAsync())
-            return null;
-
         var labors = new List<ProductionLabor>();
 
         context.ProductionLabors.RemoveRange(list);
@@ -543,7 +540,6 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
             return null;
 
         var response = labors.Select(l => new ProductionLaborResponse(l)).ToList();
-
         return response;
     }
 }
