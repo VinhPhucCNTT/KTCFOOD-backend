@@ -117,6 +117,8 @@ public class ProductionController(IProductionService productionService) : Contro
     public async Task<IActionResult> CreateProductionPlan(ProductionPlanRequest request)
     {
         var plan = await _productionService.CreateProductionPlanAsync(request);
+        if (plan is null)
+            return BadRequest("Cannot create production plan (internal error).");
         return Ok(plan);
     }
 
@@ -413,7 +415,7 @@ public class ProductionController(IProductionService productionService) : Contro
     {
         var newBoms = await _productionService.AddOrUpdateBOMsAsync(productId, request);
         if (newBoms is null)
-            return BadRequest("Product does not exist.");
+            return BadRequest("Cannot update boms.");
         return Ok(newBoms);
     }
 

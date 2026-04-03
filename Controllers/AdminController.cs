@@ -55,10 +55,12 @@ public class AdminController(IAdminService adminUserService) : ControllerBase
     }
 
     [HttpDelete("users/{userId:guid}")]
-    public async Task<ActionResult<bool>> DeleteUser(Guid userId)
+    public async Task<IActionResult> DeleteUser(Guid userId)
     {
         var result = await _adminUserService.DeleteUserAsync(userId);
-        return result;
+        if (!result)
+            return BadRequest("Cannot delete user.");
+        return Ok();
     }
 
     [HttpPost("users/{userId:guid}/modify")]

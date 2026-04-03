@@ -113,7 +113,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
     {
         var list = await _materialAndPackagingService.CreateMaterialImportsAsync(request, importReason, originId);
         if (list is null)
-            return BadRequest("Cannot create import (check inputs).");
+            return BadRequest("Cannot create import.");
         return Ok(list);
     }
 
@@ -189,7 +189,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
     {
         var list = await _materialAndPackagingService.CreateMaterialExportsAsync(batchId, productId);
         if (list is null)
-            return BadRequest("Cannot create export (check inputs).");
+            return BadRequest("Cannot create export.");
         return Ok(list);
     }
 
@@ -258,7 +258,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
     {
         var response = await _materialAndPackagingService.CreateMaterialAsync(request);
         if (response is null)
-            return BadRequest("Cannot create material, check input.");
+            return BadRequest("Cannot create material.");
         return Ok(response);
     }
 
@@ -374,7 +374,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
     {
         var list = await _materialAndPackagingService.CreatePackagingImportsAsync(request, importReason, originId);
         if (list is null)
-            return BadRequest("Cannot create import (check inputs).");
+            return BadRequest("Cannot create import");
         return Ok(list);
     }
 
@@ -450,7 +450,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
     {
         var list = await _materialAndPackagingService.CreatePackagingExportsAsync(batchId, productId);
         if (list is null)
-            return BadRequest("Cannot create export (check inputs).");
+            return BadRequest("Cannot create export.");
         return Ok(list);
     }
 
@@ -511,7 +511,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
     {
         var response = await _materialAndPackagingService.CreatePackagingMaterialAsync(request);
         if (response is null)
-            return BadRequest("Cannot create packaging, check input.");
+            return BadRequest("Cannot create packaging.");
         return Ok(response);
     }
 

@@ -100,7 +100,7 @@ public class InventoryController(IInventoryService inventoryService) : Controlle
     {
         var product = await _inventoryService.CreateProductAsync(request);
         if (product is null)
-            return BadRequest("Product code already exists.");
+            return BadRequest("Cannot create product.");
         return Ok(product);
     }
 
