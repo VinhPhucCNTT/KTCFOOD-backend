@@ -38,6 +38,7 @@ public class AuthService(AppDbContext context, IConfiguration configuration) : I
 
         user.Username = request.Username;
         user.PasswordHash = hashedPassword;
+        user.Role = role;
 
         context.Users.Add(user);
         await context.SaveChangesAsync();
