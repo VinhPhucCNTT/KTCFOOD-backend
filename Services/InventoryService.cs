@@ -50,6 +50,8 @@ public class InventoryService(AppDbContext context) : IInventoryService
     {
         if (context.Products.Any(p => p.ProductCode == request.ProductCode))
             return null;
+        if (request.StandardPrice < 0)
+            return null;
 
         var product = new Product
         {
