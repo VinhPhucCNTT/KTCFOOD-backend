@@ -10,6 +10,17 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(name: "allowServer",
+        policy =>
+        {
+            policy.WithOrigins("http://localhost:5173")
+                   .AllowAnyHeader()
+                   .AllowAnyMethod();
+        });
+});
+
 var connectionString = builder.Configuration.GetConnectionString("Default");
 var serverVersion = ServerVersion.AutoDetect(connectionString);
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -51,6 +62,8 @@ builder.Services.AddScoped<ISalesService, SalesService>();
 builder.Services.AddControllers();
 
 var app = builder.Build();
+
+app.UseCors("allowServer");
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
