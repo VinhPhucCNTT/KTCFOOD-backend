@@ -22,6 +22,7 @@ public class SalesController(ISalesService salesService) : ControllerBase
         return Ok(order);
     }
 
+    [AllowAnonymous]
     [HttpGet("order")]
     public async Task<ActionResult<QueryResponse<SalesOrderResponse>>> QuerySalesOrders(
         int pageIndex = 1,
@@ -147,6 +148,7 @@ public class SalesController(ISalesService salesService) : ControllerBase
         return Ok(export);
     }
 
+    [AllowAnonymous]
     [HttpGet("exports")]
     public async Task<ActionResult<QueryResponse<FinishedGoodsExportResponse>>> QueryFinishedGoodsExports(
         int pageIndex = 1,
@@ -233,6 +235,7 @@ public class SalesController(ISalesService salesService) : ControllerBase
         return Ok(supplier);
     }
 
+    [AllowAnonymous]
     [HttpGet("suppliers")]
     public async Task<ActionResult<QueryResponse<SupplierResponse>>> QuerySuppliers(
         int pageIndex = 1,
@@ -311,6 +314,7 @@ public class SalesController(ISalesService salesService) : ControllerBase
         return Ok(customer);
     }
 
+    [AllowAnonymous]
     [HttpGet("customers")]
     public async Task<ActionResult<QueryResponse<Customer>>> QueryCustomers(
         int pageIndex = 1,

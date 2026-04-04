@@ -2,9 +2,9 @@ namespace Backend.Controllers;
 
 using Backend.Services;
 using Backend.Models;
+using Backend.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Backend.Entities;
 
 [Authorize(Roles = "Inventory")]
 [Route("api/inventory")]
@@ -31,6 +31,7 @@ public class InventoryController(IInventoryService inventoryService) : Controlle
         return Ok(product);
     }
 
+    [AllowAnonymous]
     [HttpGet("product")]
     public async Task<ActionResult<QueryResponse<ProductResponse>>> QueryProducts(
         int pageIndex = 1,
@@ -131,6 +132,7 @@ public class InventoryController(IInventoryService inventoryService) : Controlle
         return Ok(inventory);
     }
 
+    [AllowAnonymous]
     [HttpGet]
     public async Task<ActionResult<QueryResponse<FinishedGoodsInventoryResponse>>> QueryInventories(
         int pageIndex = 1,

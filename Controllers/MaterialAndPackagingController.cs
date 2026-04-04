@@ -22,6 +22,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
         return Ok(import);
     }
 
+    [AllowAnonymous]
     [HttpGet("material/import")]
     public async Task<ActionResult<QueryResponse<MaterialImportResponse>>> QueryMaterialImports(
         int pageIndex = 1,
@@ -126,6 +127,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
         return Ok(export);
     }
 
+    [AllowAnonymous]
     [HttpGet("material/export")]
     public async Task<ActionResult<QueryResponse<MaterialExportResponse>>> QueryMaterialExports(
         int pageIndex = 1,
@@ -211,6 +213,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
         return Ok(material);
     }
 
+    [AllowAnonymous]
     [HttpGet("material")]
     public async Task<ActionResult<QueryResponse<MaterialResponse>>> QueryMaterials(
         int pageIndex = 1,
@@ -290,6 +293,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
         return Ok(import);
     }
 
+    [AllowAnonymous]
     [HttpGet("packaging/import")]
     public async Task<ActionResult<QueryResponse<PackagingImportResponse>>> QueryPackagingImports(
         int pageIndex = 1,
@@ -387,6 +391,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
         return Ok(export);
     }
 
+    [AllowAnonymous]
     [HttpGet("packaging/export")]
     public async Task<ActionResult<QueryResponse<PackagingExportResponse>>> QueryPackagingExports(
         int pageIndex = 1,
@@ -472,6 +477,7 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
         return Ok(packaging);
     }
 
+    [AllowAnonymous]
     [HttpGet("packaging")]
     public async Task<ActionResult<QueryResponse<PackagingMaterialResponse>>> QueryPackagingMaterials(
         int pageIndex = 1,

@@ -29,6 +29,7 @@ public class ProductionController(IProductionService productionService) : Contro
         return Ok(response);
     }
 
+    [AllowAnonymous]
     [HttpGet("plan")]
     public async Task<ActionResult<QueryResponse<ProductionPlanResponse>>> QueryPlans(
         int pageIndex = 1,
@@ -159,6 +160,7 @@ public class ProductionController(IProductionService productionService) : Contro
         return Ok(batches);
     }
 
+    [AllowAnonymous]
     [HttpGet("batch")]
     public async Task<ActionResult<QueryResponse<ProductionBatchResponse>>> QueryBatches(
         int pageIndex = 1,
@@ -347,6 +349,7 @@ public class ProductionController(IProductionService productionService) : Contro
         return Ok(response);
     }
 
+    [AllowAnonymous]
     [HttpGet("bom")]
     public async Task<ActionResult<QueryResponse<BOMResponse>>> QueryBOMs(
         int pageIndex = 1,
