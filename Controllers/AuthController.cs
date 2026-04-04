@@ -21,13 +21,13 @@ public class AuthController(IAuthService authService) : ControllerBase
     }
 
     [HttpPost("login")]
-    public async Task<ActionResult<string>> Login(UserRequest request)
+    public async Task<IActionResult> Login(UserRequest request)
     {
-        var token = await authService.LoginAsync(request);
-        if (token is null)
+        var response = await authService.LoginAsync(request);
+        if (response is null)
             return BadRequest("Invalid login request.");
 
-        return Ok(token);
+        return Ok(response);
     }
 
 #if DEBUG

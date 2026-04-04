@@ -12,7 +12,7 @@ namespace Backend.Services;
 
 public class AuthService(AppDbContext context, IConfiguration configuration) : IAuthService
 {
-    public async Task<string?> LoginAsync(UserRequest request)
+    public async Task<LoginResponse?> LoginAsync(UserRequest request)
     {
         var user = await context.Users.FirstOrDefaultAsync(u => u.Username == request.Username);
         if (user is null)
@@ -20,7 +20,7 @@ public class AuthService(AppDbContext context, IConfiguration configuration) : I
         if (new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
             return null;
 
-        return GenerateToken(user);
+        return new LoginResponse { Token = GenerateToken(user), Role = user.Role };
     }
 
     public async Task<User?> RegisterAsync(UserRequest request, string role)
