@@ -87,21 +87,9 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             matImports.Add(matImport);
         }
 
-        using (var transaction = await context.Database.BeginTransactionAsync())
-        {
-            try
-            {
-                context.MaterialImports.AddRange(matImports);
-                await context.SaveChangesAsync();
-                await transaction.CommitAsync();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex);
-                await transaction.RollbackAsync();
-                return null;
-            }
-        }
+        context.MaterialImports.AddRange(matImports);
+        if (!await TrySaveChangesAsync())
+            return null;
 
         var response = matImports.Select(mi => new MaterialImportResponse(mi)).ToList();
 
@@ -163,21 +151,9 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             materialExports.Add(materialExport);
         }
 
-        using (var transaction = await context.Database.BeginTransactionAsync())
-        {
-            try
-            {
-                context.MaterialExports.AddRange(materialExports);
-                await context.SaveChangesAsync();
-                await transaction.CommitAsync();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex);
-                await transaction.RollbackAsync();
-                return null;
-            }
-        }
+        context.MaterialExports.AddRange(materialExports);
+        if (!await TrySaveChangesAsync())
+            return null;
 
         var response = materialExports.Select(me => new MaterialExportResponse(me)).ToList();
         return response;
@@ -332,21 +308,9 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             pacImports.Add(pacImport);
         }
 
-        using (var transaction = await context.Database.BeginTransactionAsync())
-        {
-            try
-            {
-                context.PackagingImports.AddRange(pacImports);
-                await context.SaveChangesAsync();
-                await transaction.CommitAsync();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex);
-                await transaction.RollbackAsync();
-                return null;
-            }
-        }
+        context.PackagingImports.AddRange(pacImports);
+        if (!await TrySaveChangesAsync())
+            return null;
 
         var response = pacImports.Select(pi => new PackagingImportResponse(pi)).ToList();
         return response;
@@ -396,21 +360,9 @@ public class MaterialAndPackagingService(AppDbContext context) : IMaterialAndPac
             packagingExports.Add(packagingExport);
         }
 
-        using (var transaction = await context.Database.BeginTransactionAsync())
-        {
-            try
-            {
-                context.PackagingExports.AddRange(packagingExports);
-                await context.SaveChangesAsync();
-                await transaction.CommitAsync();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex);
-                await transaction.RollbackAsync();
-                return null;
-            }
-        }
+        context.PackagingExports.AddRange(packagingExports);
+        if (!await TrySaveChangesAsync())
+            return null;
 
         var response = packagingExports.Select(pe => new PackagingExportResponse(pe)).ToList();
 

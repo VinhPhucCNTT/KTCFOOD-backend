@@ -5,11 +5,12 @@ using Backend.Models;
 using Backend.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Backend.Data;
 
 [Authorize(Roles = "Inventory")]
 [Route("api/inventory")]
 [ApiController]
-public class InventoryController(IInventoryService inventoryService) : ControllerBase
+public class InventoryController(IInventoryService inventoryService, AppDbContext dbContext) : ControllerBase
 {
     private readonly IInventoryService _inventoryService = inventoryService;
 
@@ -99,27 +100,45 @@ public class InventoryController(IInventoryService inventoryService) : Controlle
     [HttpPut("product")]
     public async Task<IActionResult> AddProduct(ProductRequest request)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var product = await _inventoryService.CreateProductAsync(request);
         if (product is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot create product.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(product);
     }
 
     [HttpPost("product/{productId:int}")]
     public async Task<IActionResult> ModifyProduct(int productId, ProductRequest request)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var newProduct = await _inventoryService.ModifyProductAsync(productId, request);
         if (newProduct is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Product does not exist.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(newProduct);
     }
 
     [HttpDelete("product/{productId:int}")]
     public async Task<IActionResult> DeleteProduct(int productId)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var result = await _inventoryService.DeleteProductAsync(productId);
         if (!result)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Product does not exist.");
+        }
+
+        await transaction.CommitAsync();
         return Ok();
     }
 
@@ -209,18 +228,30 @@ public class InventoryController(IInventoryService inventoryService) : Controlle
     [HttpPost("{inventoryId:int}")]
     public async Task<IActionResult> UpdateInventory(int inventoryId, DateOnly preservationEndDate)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var newInventory = await _inventoryService.ModifyGoodsInventoryAsync(inventoryId, preservationEndDate);
         if (newInventory is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Inventory item does not exist.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(newInventory);
     }
 
     [HttpDelete("{inventoryId:int})")]
     public async Task<IActionResult> DeleteInventory(int inventoryId)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var result = await _inventoryService.DeleteGoodsInventoryAsync(inventoryId);
         if (!result)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Inventory item does not exist.");
+        }
+
+        await transaction.CommitAsync();
         return Ok();
     }
 }

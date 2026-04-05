@@ -5,11 +5,12 @@ using Backend.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Backend.Entities;
+using Backend.Data;
 
 [Authorize(Roles = "Production")]
 [Route("api/production")]
 [ApiController]
-public class ProductionController(IProductionService productionService) : ControllerBase
+public class ProductionController(IProductionService productionService, AppDbContext dbContext) : ControllerBase
 {
     private readonly IProductionService _productionService = productionService;
 
@@ -117,36 +118,60 @@ public class ProductionController(IProductionService productionService) : Contro
     [HttpPut("plan")]
     public async Task<IActionResult> CreateProductionPlan(ProductionPlanRequest request)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var plan = await _productionService.CreateProductionPlanAsync(request);
         if (plan is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot create production plan (internal error).");
+        }
+
+        await transaction.CommitAsync();
         return Ok(plan);
     }
 
     [HttpPost("plan/{planId:int}")]
     public async Task<IActionResult> UpdateProductionPlan(int planId, ProductionPlanRequest request)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var newPlan = await _productionService.UpdateProductionPlanAsync(planId, request);
         if (newPlan is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Production plan does not exist.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(newPlan);
     }
 
     [HttpPost("plan/{planId:int}/complete")]
     public async Task<IActionResult> CompleteProductionPlan(int planId) // To manually complete plan (shouldn't have to do this)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var response = await _productionService.CompleteProductionPlanAsync(planId);
         if (!response)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot manually complete production plan.");
+        }
+
+        await transaction.CommitAsync();
         return Ok();
     }
 
     [HttpDelete("plan/{planId:int}")]
     public async Task<IActionResult> DeleteProductionPlan(int planId)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var result = await _productionService.DeleteProductionPlanAsync(planId);
         if (!result)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Production plan does not exist.");
+        }
+
+        await transaction.CommitAsync();
         return Ok();
     }
 
@@ -287,45 +312,75 @@ public class ProductionController(IProductionService productionService) : Contro
     [HttpPut("batch/{planId:int}")]
     public async Task<IActionResult> CreateBatch(int planId, [FromQuery] int plannedQuantity)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var batch = await _productionService.CreateProductionBatchAsync(planId, plannedQuantity);
         if (batch is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot create production batch.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(batch);
     }
 
     [HttpPost("batch/{batchId:int}")]
     public async Task<IActionResult> UpdateBatch(int batchId, ProductionBatchRequest request)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var batch = await _productionService.UpdateProductionBatchAsync(batchId, request);
         if (batch is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Production batch does not exist.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(batch);
     }
 
     [HttpPost("batch/{batchId:int}/start")]
     public async Task<IActionResult> StartBatch(int batchId)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var batch = await _productionService.StartProductionBatchAsync(batchId);
         if (batch is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot start production batch.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(batch);
     }
 
     [HttpPost("batch/{batchId:int}/cancel")]
     public async Task<IActionResult> CancelBatch(int batchId, [FromQuery] string? cancelReason)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var batch = await _productionService.CancelProductionBatchAsync(batchId, cancelReason);
         if (batch is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot cancel production batch.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(batch);
     }
 
     [HttpPost("batch/{batchId:int}/complete")]
     public async Task<IActionResult> CompleteBatch(int batchId, [FromQuery] int? actualQuantity)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var batch = await _productionService.CompleteProductionBatchAsync(batchId, actualQuantity);
         if (batch is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot complete production batch.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(batch);
     }
 
@@ -333,9 +388,15 @@ public class ProductionController(IProductionService productionService) : Contro
     [HttpDelete("batch/{batchId:int}")]
     public async Task<IActionResult> DeleteProductionBatch(int batchId)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var result = await _productionService.DeleteProductionBatchAsync(batchId);
         if (!result)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Production batch does not exist.");
+        }
+
+        await transaction.CommitAsync();
         return Ok();
     }
 
@@ -416,9 +477,15 @@ public class ProductionController(IProductionService productionService) : Contro
     [HttpPut("bom/{productId:int}")]
     public async Task<IActionResult> AddOrUpdateBOMs(int productId, List<BOMRequest> request)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var newBoms = await _productionService.AddOrUpdateBOMsAsync(productId, request);
         if (newBoms is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot update boms.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(newBoms);
     }
 
@@ -435,9 +502,15 @@ public class ProductionController(IProductionService productionService) : Contro
     [HttpPost("labor/{batchId:int}")]
     public async Task<IActionResult> UpdateLabors(int batchId, List<LaborRequest> request)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var newLabors = await _productionService.UpdateLaborsAsync(batchId, request);
         if (newLabors is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Production batch does not exist.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(newLabors);
     }
 }

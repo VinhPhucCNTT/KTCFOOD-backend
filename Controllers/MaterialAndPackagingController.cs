@@ -5,11 +5,12 @@ using Backend.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Backend.Entities;
+using Backend.Data;
 
 [Authorize(Roles = "MaterialAndPackaging")]
 [Route("api/material-and-packaging")]
 [ApiController]
-public class MaterialAndPackagingController(IMaterialAndPackagingService materialAndPackagingService) : ControllerBase
+public class MaterialAndPackagingController(IMaterialAndPackagingService materialAndPackagingService, AppDbContext dbContext) : ControllerBase
 {
     private readonly IMaterialAndPackagingService _materialAndPackagingService = materialAndPackagingService;
 
@@ -112,9 +113,15 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
     [HttpPut("material/import")]
     public async Task<IActionResult> CreateMaterialImports(List<MaterialImportRequest> request, [FromQuery] MaterialImportReason importReason, [FromQuery] int? originId)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var list = await _materialAndPackagingService.CreateMaterialImportsAsync(request, importReason, originId);
         if (list is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot create import.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(list);
     }
 
@@ -189,9 +196,15 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
     [HttpPut("material/export")]
     public async Task<IActionResult> CreateMaterialExports([FromQuery] int batchId, [FromQuery] int productId)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var list = await _materialAndPackagingService.CreateMaterialExportsAsync(batchId, productId);
         if (list is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot create export.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(list);
     }
 
@@ -259,27 +272,45 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
     [HttpPut("material")]
     public async Task<IActionResult> CreateMaterial(MaterialRequest request)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var response = await _materialAndPackagingService.CreateMaterialAsync(request);
         if (response is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot create material.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(response);
     }
 
     [HttpPost("material/{materialId:int}")]
     public async Task<IActionResult> UpdateMaterial(int materialId, MaterialRequest request)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var response = await _materialAndPackagingService.UpdateMaterialAsync(materialId, request);
         if (response is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Material does not exist.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(response);
     }
 
     [HttpDelete("material/{materialId:int}")]
     public async Task<IActionResult> DeleteMaterial(int materialId)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var response = await _materialAndPackagingService.RemoveMaterialAsync(materialId);
         if (!response)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Material does not exist.");
+        }
+
+        await transaction.CommitAsync();
         return Ok();
     }
 
@@ -376,9 +407,15 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
     [HttpPut("packaging/import")]
     public async Task<IActionResult> CreatePackagingImports(List<PackagingImportRequest> request, [FromQuery] PackagingImportReason importReason, [FromQuery] int? originId)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var list = await _materialAndPackagingService.CreatePackagingImportsAsync(request, importReason, originId);
         if (list is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot create import");
+        }
+
+        await transaction.CommitAsync();
         return Ok(list);
     }
 
@@ -453,9 +490,15 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
     [HttpPut("packaging/export")]
     public async Task<IActionResult> CreatePackagingExports([FromQuery] int batchId, [FromQuery] int productId)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var list = await _materialAndPackagingService.CreatePackagingExportsAsync(batchId, productId);
         if (list is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot create export.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(list);
     }
 
@@ -515,27 +558,45 @@ public class MaterialAndPackagingController(IMaterialAndPackagingService materia
     [HttpPut("packaging")]
     public async Task<IActionResult> CreatePackaging(PackagingMaterialRequest request)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var response = await _materialAndPackagingService.CreatePackagingMaterialAsync(request);
         if (response is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot create packaging.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(response);
     }
 
     [HttpPost("packaging/{packagingId:int}")]
     public async Task<IActionResult> UpdatePackaging(int packagingId, PackagingMaterialRequest request)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var response = await _materialAndPackagingService.UpdatePackagingMaterialAsync(packagingId, request);
         if (response is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Packaging does not exist.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(response);
     }
 
     [HttpDelete("packaging/{packagingId:int}")]
     public async Task<IActionResult> DeletePackaging(int packagingId)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var response = await _materialAndPackagingService.RemovePackagingMaterialAsync(packagingId);
         if (!response)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Packaging does not exist.");
+        }
+
+        await transaction.CommitAsync();
         return Ok();
     }
 }

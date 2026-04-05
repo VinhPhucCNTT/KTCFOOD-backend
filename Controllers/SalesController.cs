@@ -5,11 +5,12 @@ using Backend.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Backend.Entities;
+using Backend.Data;
 
 [Authorize(Roles = "Sales")]
 [Route("api/sales")]
 [ApiController]
-public class SalesController(ISalesService salesService) : ControllerBase
+public class SalesController(ISalesService salesService, AppDbContext dbContext) : ControllerBase
 {
     private readonly ISalesService _salesService = salesService;
 
@@ -86,27 +87,44 @@ public class SalesController(ISalesService salesService) : ControllerBase
     [HttpPut("order")]
     public async Task<IActionResult> CreateOrder(SalesOrderRequest request)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var order = await _salesService.CreateOrderAsync(request);
         if (order is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot create order (Internal error).");
+        }
+        await transaction.CommitAsync();
         return Ok(order);
     }
 
     [HttpPost("order/{orderId:int}")]
     public async Task<IActionResult> UpdateOrder(int orderId, SalesOrderRequest request)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var newOrder = await _salesService.UpdateSaleOrderAsync(orderId, request);
         if (newOrder is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot update sales order.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(newOrder);
     }
 
     [HttpDelete("order/{orderId:int}")]
     public async Task<IActionResult> DeleteOrder(int orderId)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var result = await _salesService.DeleteSaleOrderAsync(orderId);
         if (!result)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot delete sales order.");
+        }
+
+        await transaction.CommitAsync();
         return Ok();
     }
 
@@ -132,9 +150,15 @@ public class SalesController(ISalesService salesService) : ControllerBase
     [HttpPut("details/{orderId:int}")]
     public async Task<IActionResult> AddOrUpdateOrderDetails(int orderId, List<OrderDetailRequest> request)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var results = await _salesService.AddOrUpdateOrderDetailsAsync(orderId, request);
         if (results is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot update sales order details.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(results);
     }
 
@@ -210,18 +234,30 @@ public class SalesController(ISalesService salesService) : ControllerBase
     [HttpPut("exports")]
     public async Task<IActionResult> CreateGoodsExport(FinishedGoodsExportRequest request)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var export = await _salesService.CreateGoodsExportAsync(request);
         if (export is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot create goods export.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(export);
     }
 
     [HttpDelete("exports/{exportId:int}")]
     public async Task<IActionResult> DeleteGoodsExport(int exportId)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var result = await _salesService.DeleteGoodsExportAsync(exportId);
         if (!result)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot delete goods export.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(result);
     }
 
@@ -279,9 +315,16 @@ public class SalesController(ISalesService salesService) : ControllerBase
     {
         if (!ModelState.IsValid)
             return BadRequest("One or more model validation errors occured (PhoneNumber, Email).");
+
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var supplier = await _salesService.AddSupplierAsync(request);
         if (supplier is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot add supplier (Internal error).");
+        }
+
+        await transaction.CommitAsync();
         return Ok(supplier);
     }
 
@@ -290,18 +333,31 @@ public class SalesController(ISalesService salesService) : ControllerBase
     {
         if (!ModelState.IsValid)
             return BadRequest("One or more model validation errors occured (PhoneNumber, Email).");
+
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var supplier = await _salesService.UpdateSupplierAsync(supplierId, request);
         if (supplier is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot update supplier.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(supplier);
     }
 
     [HttpDelete("suppliers/{supplierId:int}")]
     public async Task<IActionResult> DeleteSupplier(int supplierId)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var result = await _salesService.DeleteSupplierAsync(supplierId);
         if (!result)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot delete supplier.");
+        }
+
+        await transaction.CommitAsync();
         return Ok();
     }
 
@@ -358,9 +414,16 @@ public class SalesController(ISalesService salesService) : ControllerBase
     {
         if (!ModelState.IsValid)
             return BadRequest("Invalid phone number format.");
+
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var customer = await _salesService.AddCustomerAsync(request);
         if (customer is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot add customer (Internal error).");
+        }
+
+        await transaction.CommitAsync();
         return Ok(customer);
     }
 
@@ -369,18 +432,31 @@ public class SalesController(ISalesService salesService) : ControllerBase
     {
         if (!ModelState.IsValid)
             return BadRequest("Invalid phone number format.");
+
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var customer = await _salesService.UpdateCustomerAsync(customerId, request);
         if (customer is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot update customer.");
+        }
+
+        await transaction.CommitAsync();
         return Ok(customer);
     }
 
     [HttpDelete("customers/{customerId:int}")]
     public async Task<IActionResult> DeleteCustomer(int customerId)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var result = await _salesService.DeleteCustomerAsync(customerId);
         if (!result)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot delete customer.");
+        }
+
+        await transaction.CommitAsync();
         return Ok();
     }
 }

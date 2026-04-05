@@ -4,6 +4,7 @@ using Backend.Data;
 using Backend.Entities;
 using Backend.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 public class ProductionService(AppDbContext context, IMaterialAndPackagingService materialAndPackagingService, IInventoryService inventoryService) : IProductionService
 {
@@ -50,8 +51,6 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         var inventoryCount = await inventoryService.GetTotalProductInventoryCountAsync(plan.ProductId);
         if (inventoryCount is null)
             return false;
-        if (inventoryCount >= plan.PlannedQuantity)
-            return true;
 
         // Are all of its associated batches marked as completed?
         int acc = 0;
@@ -287,31 +286,13 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
             PreservationEndDate = dateNow.AddDays(batch.Product.PreservationDurationInDays)
         };
 
-        using (var transaction = await context.Database.BeginTransactionAsync())
-        {
-            try
-            {
-                var invResponse = await inventoryService.CreateGoodsInventory(inventoryRequest);
-                if (invResponse is null)
-                {
-                    await transaction.RollbackAsync();
-                    return null;
-                }
+        var invResponse = await inventoryService.CreateGoodsInventory(inventoryRequest);
+        if (invResponse is null)
+            return null;
 
-                var materialExports = await materialAndPackagingService.CreateMaterialExportsAsync(batchId, batch.ProductId);
-                if (materialExports is null)
-                {
-                    await transaction.RollbackAsync();
-                    return null;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex);
-                await transaction.RollbackAsync();
-                return null;
-            }
-        }
+        var materialExports = await materialAndPackagingService.CreateMaterialExportsAsync(batchId, batch.ProductId);
+        if (materialExports is null)
+            return null;
 
         batch.Status = ProductionBatchStatus.Finished;
         batch.ActualQuantity = actualQuantity ?? batch.PlannedQuantity;
@@ -329,7 +310,7 @@ public class ProductionService(AppDbContext context, IMaterialAndPackagingServic
         var batch = await context.ProductionBatches.FirstOrDefaultAsync(b => b.Id == batchId);
         if (batch is null)
             return false;
-        if (batch.Status == ProductionBatchStatus.Planned || batch.Status == ProductionBatchStatus.Canceled)
+        if (batch.Status != ProductionBatchStatus.Planned || batch.Status != ProductionBatchStatus.Canceled)
             return false;
 
         context.ProductionBatches.Remove(batch);

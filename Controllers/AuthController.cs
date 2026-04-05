@@ -3,20 +3,26 @@ namespace Backend.Controllers;
 using Backend.Entities;
 using Backend.Models;
 using Backend.Services;
+using Backend.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 [Route("api/auth")]
 [ApiController]
-public class AuthController(IAuthService authService) : ControllerBase
+public class AuthController(IAuthService authService, AppDbContext dbContext) : ControllerBase
 {
     [HttpPost("register")]
     public async Task<ActionResult<User>> Register(UserRequest request, string role)
     {
+        var transaction = await dbContext.Database.BeginTransactionAsync();
         var user = await authService.RegisterAsync(request, role);
         if (user is null)
+        {
+            await transaction.RollbackAsync();
             return BadRequest("Cannot register.");
+        }
 
+        await transaction.CommitAsync();
         return Ok(user);
     }
 
