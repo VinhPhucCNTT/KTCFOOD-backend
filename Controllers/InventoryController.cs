@@ -240,7 +240,7 @@ public class InventoryController(IInventoryService inventoryService, AppDbContex
         return Ok(newInventory);
     }
 
-    [HttpDelete("{inventoryId:int})")]
+    [HttpDelete("{inventoryId:int}")]
     public async Task<IActionResult> DeleteInventory(int inventoryId)
     {
         var transaction = await dbContext.Database.BeginTransactionAsync();
